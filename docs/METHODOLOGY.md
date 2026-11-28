@@ -136,9 +136,9 @@ Prompt tokens are never included in output throughput.
 
 On OS 27, FoundationModelsBench prefers the per-response `LanguageModelSession.Usage` values for
 input, output, and reasoning tokens. When the framework reports usage, each trial also records
-`cachedInputTokenCount`, the number of input tokens served from a cache. Use it alongside
-`inputTokenCount` and TTFT when comparing cold and warm sessions. A zero is a recorded count.
-Trials without framework usage omit the field. On OS 26.4 and later, on-device runs use
+`cachedInputTokenCount`, the number of input tokens served from a cache. Use it with TTFT
+when comparing cold and warm sessions. A zero is a recorded count. Trials without framework
+usage omit the field. On OS 26.4 and later, on-device runs use
 `SystemLanguageModel.tokenCount(for:)` for instructions, prompts, schemas, and
 responses. Each trial records `tokenCountSource: systemTokenizer`.
 
