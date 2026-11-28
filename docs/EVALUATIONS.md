@@ -278,6 +278,7 @@ and safety separate:
   deterministic evaluator.
 - Original duration and TTFT.
 - Original output tokens per second.
+- Original cached input tokens where framework usage was recorded.
 - Original peak resident memory when recorded.
 
 With `--judge pcc`, the additional subjective artifact reports:

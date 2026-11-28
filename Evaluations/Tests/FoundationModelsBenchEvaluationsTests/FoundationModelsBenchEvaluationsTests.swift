@@ -308,6 +308,22 @@ final class FoundationModelsBenchEvaluationsTests: XCTestCase {
     )
   }
 
+  func testReplayAggregatesOnlyRecordedCachedInputTokenCounts() async throws {
+    let records = try [nil, 0, 80].flatMap { cachedInputTokenCount in
+      let run = makeCurrentRun(cachedInputTokenCount: cachedInputTokenCount)
+      let json = try FoundationModelsBenchReport(result: run).json()
+      return try FoundationModelsBenchRecordedRunLoader.decode(Data(json.utf8)).records
+    }
+    XCTAssertEqual(records.map(\.cachedInputTokenCount), [nil, 0, 80])
+
+    let evaluation = try FoundationModelsBenchReplayEvaluation(
+      run: FoundationModelsBenchRecordedRun(info: [:], records: records)
+    )
+    let result = try await evaluation.run(info: [:])
+
+    XCTAssertEqual(result.aggregateValue(.mean(of: evaluation.cachedInputTokens)), 40)
+  }
+
   func testReplayHandlesMixedToolAndNonToolSamples() async throws {
     let run = FoundationModelsBenchRecordedRun(
       info: ["Fixture": "mixed-tools"],
@@ -506,7 +522,8 @@ private func makeStatefulEvaluationScenario() -> FoundationModelsBenchScenario {
 
 private func makeCurrentRun(
   scenario: FoundationModelsBenchScenario = FoundationModelsBenchScenarioCatalog.journalSummary,
-  failures: [FoundationModelsBenchFailure] = []
+  failures: [FoundationModelsBenchFailure] = [],
+  cachedInputTokenCount: Int? = nil
 ) -> FoundationModelsBenchRunResult {
   let sample = scenario.samples[0]
   let response = sample.prompt
@@ -516,7 +533,8 @@ private func makeCurrentRun(
   let metrics = makeTestMetrics(
     response: response,
     startedAt: startedAt,
-    endedAt: endedAt
+    endedAt: endedAt,
+    cachedInputTokenCount: cachedInputTokenCount
   )
   let trial = FoundationModelsBenchTrialResult(
     scenario: scenario,
@@ -564,7 +582,8 @@ private func makeTestEnvironment(timestamp: Date) -> EnvironmentSnapshot {
 private func makeTestMetrics(
   response: String,
   startedAt: Date,
-  endedAt: Date
+  endedAt: Date,
+  cachedInputTokenCount: Int?
 ) -> FoundationModelsBenchTrialMetrics {
   FoundationModelsBenchTrialMetrics(
     startedAt: startedAt,
@@ -578,7 +597,8 @@ private func makeTestMetrics(
     streamUpdateDates: [
       startedAt.addingTimeInterval(0.2),
       endedAt
-    ]
+    ],
+    cachedInputTokenCount: cachedInputTokenCount
   )
 }
 

@@ -343,6 +343,7 @@ public actor FoundationModelsBenchRunner {
         var streamUpdateDates: [Date] = []
         var resources = [FoundationModelsBenchResourceSnapshot.capture()]
         var usageInputTokens: Int?
+        var usageCachedInputTokens: Int?
         var usageOutputTokens: Int?
         var usageFirstOutputTokens: Int?
         var reasoningTokens: Int?
@@ -376,6 +377,7 @@ public actor FoundationModelsBenchRunner {
                             response = updatedResponse
                             resources.append(.capture())
                             usageInputTokens = snapshot.usage.input.totalTokenCount
+                            usageCachedInputTokens = snapshot.usage.input.cachedTokenCount
                             usageOutputTokens = snapshot.usage.output.totalTokenCount
                             reasoningTokens = snapshot.usage.output.reasoningTokenCount
                             if firstStreamUpdate.isEmpty {
@@ -440,6 +442,7 @@ public actor FoundationModelsBenchRunner {
                             response = updatedResponse
                             resources.append(.capture())
                             usageInputTokens = snapshot.usage.input.totalTokenCount
+                            usageCachedInputTokens = snapshot.usage.input.cachedTokenCount
                             usageOutputTokens = snapshot.usage.output.totalTokenCount
                             reasoningTokens = snapshot.usage.output.reasoningTokenCount
                             if firstStreamUpdate.isEmpty {
@@ -532,6 +535,7 @@ public actor FoundationModelsBenchRunner {
             tokenCountSource: counts.source,
             responseCharacterCount: response.count,
             streamUpdateDates: streamUpdateDates,
+            cachedInputTokenCount: usageCachedInputTokens,
             reasoningTokenCount: reasoningTokens,
             contextSize: contextSize,
             resourceSnapshots: resources
