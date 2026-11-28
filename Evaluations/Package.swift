@@ -73,6 +73,8 @@ let evaluationLinkerSettings: [LinkerSetting] = [
   .unsafeFlags([
     "-F", developerFrameworks,
     "-Xlinker", "-rpath",
+    "-Xlinker", developerFrameworks,
+    "-Xlinker", "-rpath",
     "-Xlinker", xcodeContents
   ]),
   .linkedFramework("Evaluations")
