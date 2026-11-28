@@ -365,6 +365,8 @@ public actor FoundationModelsBenchRunner {
                     do {
                         for try await snapshot in stream {
                             let updateDate = Date.now
+                            usageInputTokens = snapshot.usage.input.totalTokenCount
+                            usageCachedInputTokens = snapshot.usage.input.cachedTokenCount
                             let updatedResponse = renderText(from: snapshot)
                             guard
                                 !updatedResponse.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -376,8 +378,6 @@ public actor FoundationModelsBenchRunner {
                             streamUpdateDates.append(updateDate)
                             response = updatedResponse
                             resources.append(.capture())
-                            usageInputTokens = snapshot.usage.input.totalTokenCount
-                            usageCachedInputTokens = snapshot.usage.input.cachedTokenCount
                             usageOutputTokens = snapshot.usage.output.totalTokenCount
                             reasoningTokens = snapshot.usage.output.reasoningTokenCount
                             if firstStreamUpdate.isEmpty {
@@ -430,6 +430,8 @@ public actor FoundationModelsBenchRunner {
                     do {
                         for try await snapshot in stream {
                             let updateDate = Date.now
+                            usageInputTokens = snapshot.usage.input.totalTokenCount
+                            usageCachedInputTokens = snapshot.usage.input.cachedTokenCount
                             let updatedResponse = renderStructured(from: snapshot)
                             guard
                                 !updatedResponse.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -441,8 +443,6 @@ public actor FoundationModelsBenchRunner {
                             streamUpdateDates.append(updateDate)
                             response = updatedResponse
                             resources.append(.capture())
-                            usageInputTokens = snapshot.usage.input.totalTokenCount
-                            usageCachedInputTokens = snapshot.usage.input.cachedTokenCount
                             usageOutputTokens = snapshot.usage.output.totalTokenCount
                             reasoningTokens = snapshot.usage.output.reasoningTokenCount
                             if firstStreamUpdate.isEmpty {
