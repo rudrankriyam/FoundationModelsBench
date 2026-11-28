@@ -1,4 +1,5 @@
 import Foundation
+import FoundationModels
 
 public struct EnvironmentSnapshot: Codable, Sendable {
     public let deviceName: String
@@ -14,6 +15,7 @@ public struct EnvironmentSnapshot: Codable, Sendable {
     public let thermalState: String
     public let lowPowerModeEnabled: Bool
     public let foundationModelsBenchCommit: String?
+    public let onDeviceModelVariant: String?
     public let timestamp: Date
 
     public init(
@@ -30,6 +32,7 @@ public struct EnvironmentSnapshot: Codable, Sendable {
         thermalState: String,
         lowPowerModeEnabled: Bool,
         foundationModelsBenchCommit: String?,
+        onDeviceModelVariant: String? = nil,
         timestamp: Date = .now
     ) {
         self.deviceName = deviceName
@@ -45,6 +48,7 @@ public struct EnvironmentSnapshot: Codable, Sendable {
         self.thermalState = thermalState
         self.lowPowerModeEnabled = lowPowerModeEnabled
         self.foundationModelsBenchCommit = foundationModelsBenchCommit
+        self.onDeviceModelVariant = onDeviceModelVariant
         self.timestamp = timestamp
     }
 
@@ -88,8 +92,19 @@ public struct EnvironmentSnapshot: Codable, Sendable {
             totalMemory: processInfo.physicalMemory,
             thermalState: thermalStateName(processInfo.thermalState),
             lowPowerModeEnabled: processInfo.isLowPowerModeEnabled,
-            foundationModelsBenchCommit: processInfo.environment["FOUNDATION_MODELS_BENCH_COMMIT"]
+            foundationModelsBenchCommit: processInfo.environment["FOUNDATION_MODELS_BENCH_COMMIT"],
+            onDeviceModelVariant: availableOnDeviceModelVariant()
         )
+    }
+
+    private static func availableOnDeviceModelVariant() -> String? {
+        #if compiler(>=6.4)
+            if #available(macOS 27.0, iOS 27.0, visionOS 27.0, *) {
+                let model = SystemLanguageModel.default
+                return model.isAvailable ? model.variant.displayName : nil
+            }
+        #endif
+        return nil
     }
 
     private static func sysctlString(_ name: String) -> String? {

@@ -209,7 +209,10 @@ OS 26 and OS 27 results can differ because of:
 - Tool-calling behavior.
 - Thermal and power policies.
 
-The report therefore records the OS build, not only the major version.
+The report records the OS build. Runners built with Xcode 27 or later also record the
+available host on-device model variant reported by `SystemLanguageModel` on OS 27 and
+later. Use the model route and the variant together when comparing on-device
+measurements across devices.
 
 The visual workload is OS 27-only and is not part of the common OS comparison. A
 strict OS 26 versus OS 27 comparison must select only workloads available on both.
