@@ -13,6 +13,7 @@ public struct FoundationModelsBenchTrialMetrics: Codable, Sendable {
     public let timeToFirstToken: TimeInterval?
     public let decodeDuration: TimeInterval?
     public let inputTokenCount: Int
+    public let cachedInputTokenCount: Int?
     public let outputTokenCount: Int
     public let firstStreamUpdateTokenCount: Int
     public let tokenCountSource: FoundationModelsBenchTokenCountSource
@@ -40,6 +41,7 @@ public struct FoundationModelsBenchTrialMetrics: Codable, Sendable {
         tokenCountSource: FoundationModelsBenchTokenCountSource,
         responseCharacterCount: Int,
         streamUpdateDates: [Date],
+        cachedInputTokenCount: Int? = nil,
         reasoningTokenCount: Int? = nil,
         contextSize: Int? = nil,
         resourceSnapshots: [FoundationModelsBenchResourceSnapshot] = []
@@ -62,6 +64,7 @@ public struct FoundationModelsBenchTrialMetrics: Codable, Sendable {
         }
 
         self.inputTokenCount = inputTokenCount
+        self.cachedInputTokenCount = cachedInputTokenCount
         self.outputTokenCount = outputTokenCount
         self.firstStreamUpdateTokenCount = firstStreamUpdateTokenCount
         self.tokenCountSource = tokenCountSource

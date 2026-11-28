@@ -343,6 +343,7 @@ public actor FoundationModelsBenchRunner {
         var streamUpdateDates: [Date] = []
         var resources = [FoundationModelsBenchResourceSnapshot.capture()]
         var usageInputTokens: Int?
+        var usageCachedInputTokens: Int?
         var usageOutputTokens: Int?
         var usageFirstOutputTokens: Int?
         var reasoningTokens: Int?
@@ -364,6 +365,7 @@ public actor FoundationModelsBenchRunner {
                     do {
                         for try await snapshot in stream {
                             let updateDate = Date.now
+                            usageCachedInputTokens = snapshot.usage.input.cachedTokenCount
                             let updatedResponse = renderText(from: snapshot)
                             guard
                                 !updatedResponse.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -428,6 +430,7 @@ public actor FoundationModelsBenchRunner {
                     do {
                         for try await snapshot in stream {
                             let updateDate = Date.now
+                            usageCachedInputTokens = snapshot.usage.input.cachedTokenCount
                             let updatedResponse = renderStructured(from: snapshot)
                             guard
                                 !updatedResponse.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -532,6 +535,7 @@ public actor FoundationModelsBenchRunner {
             tokenCountSource: counts.source,
             responseCharacterCount: response.count,
             streamUpdateDates: streamUpdateDates,
+            cachedInputTokenCount: usageCachedInputTokens,
             reasoningTokenCount: reasoningTokens,
             contextSize: contextSize,
             resourceSnapshots: resources

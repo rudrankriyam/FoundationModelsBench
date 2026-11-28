@@ -12,6 +12,7 @@ public struct FoundationModelsBenchReplayEvaluation: Evaluation {
   public let durationSeconds = Metric("FoundationModelsBench Duration Seconds")
   public let timeToFirstTokenSeconds = Metric("FoundationModelsBench TTFT Seconds")
   public let outputTokensPerSecond = Metric("FoundationModelsBench Output Tokens Per Second")
+  public let cachedInputTokens = Metric("FoundationModelsBench Cached Input Tokens")
   public let peakResidentMemoryMiB = Metric("FoundationModelsBench Peak Resident Memory MiB")
   public let toolCallsPass = Metric("FoundationModelsBench Tool Calls Pass")
   public let toolCallsPercentage = Metric("FoundationModelsBench Tool Calls Percentage")
@@ -24,6 +25,7 @@ public struct FoundationModelsBenchReplayEvaluation: Evaluation {
   private let includesDuration: Bool
   private let includesTimeToFirstToken: Bool
   private let includesThroughput: Bool
+  private let includesCachedInputTokens: Bool
   private let includesMemory: Bool
   private let includesToolExpectations: Bool
 
@@ -45,6 +47,7 @@ public struct FoundationModelsBenchReplayEvaluation: Evaluation {
     includesDuration = run.records.contains { $0.duration != nil }
     includesTimeToFirstToken = run.records.contains { $0.timeToFirstToken != nil }
     includesThroughput = run.records.contains { $0.outputTokensPerSecond != nil }
+    includesCachedInputTokens = run.records.contains { $0.cachedInputTokenCount != nil }
     includesMemory = run.records.contains {
       $0.peakObservedResidentMemoryBytes != nil
     }
@@ -192,6 +195,13 @@ public struct FoundationModelsBenchReplayEvaluation: Evaluation {
 
     evaluators.append(
       scoringEvaluator(
+        metric: cachedInputTokens,
+        value: { $0.cachedInputTokenCount.map(Double.init) },
+        missingRationale: "Cached input token count was not recorded."
+      ))
+
+    evaluators.append(
+      scoringEvaluator(
         metric: peakResidentMemoryMiB,
         value: { record in
           record.peakObservedResidentMemoryBytes.map {
@@ -251,10 +261,15 @@ public struct FoundationModelsBenchReplayEvaluation: Evaluation {
         group.computeMedian(of: outputTokensPerSecond)
       }
     }
-    if includesMemory {
+    if includesMemory || includesCachedInputTokens {
       aggregator.group("Resources") { group in
-        group.computeMean(of: peakResidentMemoryMiB)
-        group.computeMaximum(of: peakResidentMemoryMiB)
+        if includesMemory {
+          group.computeMean(of: peakResidentMemoryMiB)
+          group.computeMaximum(of: peakResidentMemoryMiB)
+        }
+        if includesCachedInputTokens {
+          group.computeMean(of: cachedInputTokens)
+        }
       }
     }
   }

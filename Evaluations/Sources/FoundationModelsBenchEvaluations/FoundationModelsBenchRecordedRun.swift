@@ -35,6 +35,7 @@ public struct FoundationModelsBenchEvaluationRecord: Sendable {
   public let duration: TimeInterval?
   public let timeToFirstToken: TimeInterval?
   public let outputTokensPerSecond: Double?
+  public let cachedInputTokenCount: Int?
   public let peakObservedResidentMemoryBytes: UInt64?
 
   public init(
@@ -58,6 +59,7 @@ public struct FoundationModelsBenchEvaluationRecord: Sendable {
     duration: TimeInterval? = nil,
     timeToFirstToken: TimeInterval? = nil,
     outputTokensPerSecond: Double? = nil,
+    cachedInputTokenCount: Int? = nil,
     peakObservedResidentMemoryBytes: UInt64? = nil
   ) {
     self.id = id
@@ -80,6 +82,7 @@ public struct FoundationModelsBenchEvaluationRecord: Sendable {
     self.duration = duration
     self.timeToFirstToken = timeToFirstToken
     self.outputTokensPerSecond = outputTokensPerSecond
+    self.cachedInputTokenCount = cachedInputTokenCount
     self.peakObservedResidentMemoryBytes = peakObservedResidentMemoryBytes
   }
 
@@ -174,6 +177,7 @@ public enum FoundationModelsBenchRecordedRunLoader {
       duration: trial.metrics.duration,
       timeToFirstToken: trial.metrics.timeToFirstToken,
       outputTokensPerSecond: trial.metrics.outputTokensPerSecond,
+      cachedInputTokenCount: trial.metrics.cachedInputTokenCount,
       peakObservedResidentMemoryBytes: trial.metrics
         .peakObservedResidentMemoryBytes
     )
