@@ -106,6 +106,9 @@ public struct FoundationModelsBenchReport: Sendable {
         lines.append("- Device: \(environment.deviceName)")
         lines.append("- Hardware: \(environment.hardwareModel ?? "unknown")")
         lines.append("- Chip: \(environment.cpuModel ?? "unknown")")
+        if let variant = environment.onDeviceModelVariant {
+            lines.append("- Host on-device model: \(variant)")
+        }
         lines.append(
             "- OS: \(environment.systemName) \(environment.systemVersion) (\(environment.systemBuild ?? "unknown"))"
         )

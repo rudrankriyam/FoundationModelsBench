@@ -65,6 +65,16 @@ final class FoundationModelsBenchEvaluationsTests: XCTestCase {
     XCTAssertEqual(recorded.records[0].sampleID, run.trials[0].sample.id)
     XCTAssertEqual(recorded.info["FoundationModelsBench Source Schema"], "current")
     XCTAssertEqual(recorded.info["FoundationModelsBench Source File"], "current.json")
+    XCTAssertNil(recorded.info["Host On-Device Model"])
+  }
+
+  func testReportsHostOnDeviceModelVariant() throws {
+    let run = makeCurrentRun(onDeviceModelVariant: "AFM 3 Core Advanced")
+    let report = FoundationModelsBenchReport(result: run)
+    let recorded = try FoundationModelsBenchRecordedRunLoader.decode(Data(report.json().utf8))
+
+    XCTAssertEqual(recorded.info["Host On-Device Model"], "AFM 3 Core Advanced")
+    XCTAssertTrue(report.markdown().contains("- Host on-device model: AFM 3 Core Advanced"))
   }
 
   func testCurrentResultExcludesWarmupFailures() throws {
@@ -523,13 +533,17 @@ private func makeStatefulEvaluationScenario() -> FoundationModelsBenchScenario {
 private func makeCurrentRun(
   scenario: FoundationModelsBenchScenario = FoundationModelsBenchScenarioCatalog.journalSummary,
   failures: [FoundationModelsBenchFailure] = [],
-  cachedInputTokenCount: Int? = nil
+  cachedInputTokenCount: Int? = nil,
+  onDeviceModelVariant: String? = nil
 ) -> FoundationModelsBenchRunResult {
   let sample = scenario.samples[0]
   let response = sample.prompt
   let startedAt = Date(timeIntervalSince1970: 1_780_000_000)
   let endedAt = startedAt.addingTimeInterval(1)
-  let environment = makeTestEnvironment(timestamp: startedAt)
+  let environment = makeTestEnvironment(
+    timestamp: startedAt,
+    onDeviceModelVariant: onDeviceModelVariant
+  )
   let metrics = makeTestMetrics(
     response: response,
     startedAt: startedAt,
@@ -560,7 +574,10 @@ private func makeCurrentRun(
   )
 }
 
-private func makeTestEnvironment(timestamp: Date) -> EnvironmentSnapshot {
+private func makeTestEnvironment(
+  timestamp: Date,
+  onDeviceModelVariant: String?
+) -> EnvironmentSnapshot {
   EnvironmentSnapshot(
     deviceName: "Test Mac",
     systemName: "macOS",
@@ -575,6 +592,7 @@ private func makeTestEnvironment(timestamp: Date) -> EnvironmentSnapshot {
     thermalState: "nominal",
     lowPowerModeEnabled: false,
     foundationModelsBenchCommit: "abc123",
+    onDeviceModelVariant: onDeviceModelVariant,
     timestamp: timestamp
   )
 }

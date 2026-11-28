@@ -42,6 +42,7 @@ struct EnvironmentInfo {
   let hardwareModel: String?
   let cpuModel: String?
   let foundationModelsBenchCommit: String?
+  let onDeviceModelVariant: String?
 
   init(_ environment: EnvironmentSnapshot) {
     deviceName = environment.deviceName
@@ -51,6 +52,7 @@ struct EnvironmentInfo {
     hardwareModel = environment.hardwareModel
     cpuModel = environment.cpuModel
     foundationModelsBenchCommit = environment.foundationModelsBenchCommit
+    onDeviceModelVariant = environment.onDeviceModelVariant
   }
 
   var dictionary: [String: String] {
@@ -63,6 +65,7 @@ struct EnvironmentInfo {
     values["Hardware Model"] = hardwareModel
     values["Chip"] = cpuModel
     values["FoundationModelsBench Commit"] = foundationModelsBenchCommit
+    values["Host On-Device Model"] = onDeviceModelVariant
     return values.filter { !$0.value.isEmpty }
   }
 }
