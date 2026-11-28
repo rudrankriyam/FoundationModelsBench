@@ -21,7 +21,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/rryam/FoundationModelsKit", from: "2.0.0")
+        .package(url: "https://github.com/rryam/FoundationModelsKit", from: "3.0.1")
     ],
     targets: [
         .target(

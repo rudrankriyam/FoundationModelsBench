@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/rryam/FoundationModelsKit",
       "state" : {
-        "revision" : "7cfbcfb7700a328bc796c3d9a4045c80a6ee05f3",
-        "version" : "2.0.0"
+        "revision" : "65834b11d6da41e4a2f51003eba930b211d6f031",
+        "version" : "3.0.1"
       }
     }
   ],
