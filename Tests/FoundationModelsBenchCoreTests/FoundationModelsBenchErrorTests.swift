@@ -51,6 +51,18 @@ struct FoundationModelsBenchErrorTests {
     #endif
 
     @Test
+    func recordedFailureIsNotReclassifiedFromItsMessage() {
+        let failure = FoundationModelsBenchExecutionEvidenceError(
+            kind: "contextLimit",
+            message: "Mentions guardrail text",
+            toolCalls: [],
+            finalState: nil,
+            partialResponse: nil
+        )
+        #expect(FoundationModelsBenchSafetyClassifier.outcome(for: failure) == nil)
+    }
+
+    @Test
     func failurePreservesPartialResponseAndReadsOlderReports() throws {
         let failure = FoundationModelsBenchFailure(
             scenarioID: "scenario",
