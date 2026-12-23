@@ -57,6 +57,9 @@ public enum FoundationModelsBenchEvaluationsAdapter {
         toolCalls: subject.foundationModelsBenchToolCalls,
         finalState: finalState
       )
+      if grade.isUnclear {
+        return promptPassMetric.ignore(rationale: "Unclear, needs a person. \(failedCheckRationale(grade) ?? "")")
+      }
       return grade.promptPassed
         ? promptPassMetric.passing()
         : promptPassMetric.failing(rationale: failedCheckRationale(grade))
@@ -128,6 +131,14 @@ public enum FoundationModelsBenchEvaluationsAdapter {
         argumentsByTool[tool, default: []].append(
           .exact(argumentName: argument, value: argumentValue(value))
         )
+      case .toolArgumentEqualsIgnoringCase(let tool, let argument, let value):
+        if !unorderedToolNames.contains(tool) {
+          unorderedToolNames.append(tool)
+        }
+        let spellings = [value, value.prefix(1).uppercased() + value.dropFirst(), value.capitalized]
+        argumentsByTool[tool, default: []].append(
+          .oneOf(argumentName: argument, allowedValues: spellings.map { argumentValue(.string($0)) })
+        )
       case .toolArgumentContains(let tool, let argument, let value):
         if !unorderedToolNames.contains(tool) {
           unorderedToolNames.append(tool)
@@ -177,7 +188,7 @@ public enum FoundationModelsBenchEvaluationsAdapter {
   private static func requiresFinalState(_ checks: [FoundationModelsBenchCheck]) -> Bool {
     checks.contains { check in
       switch check {
-      case .stateEquals, .stateContains:
+      case .stateEquals, .stateContains, .reportsNothingCreated:
         true
       default:
         false

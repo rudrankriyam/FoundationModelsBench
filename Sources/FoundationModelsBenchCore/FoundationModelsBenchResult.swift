@@ -207,6 +207,8 @@ public struct FoundationModelsBenchScenarioSummary: Codable, Identifiable, Senda
 }
 
 public struct FoundationModelsBenchRunResult: Codable, Sendable {
+    /// Missing in reports recorded before datasets were versioned.
+    public let datasetVersion: String?
     public let suite: FoundationModelsBenchSuite
     public let model: FoundationModelsBenchModel
     public let warmupCount: Int
@@ -230,6 +232,11 @@ public struct FoundationModelsBenchRunResult: Codable, Sendable {
     public let trials: [FoundationModelsBenchTrialResult]
     public let failures: [FoundationModelsBenchFailure]
     public let summaries: [FoundationModelsBenchScenarioSummary]
+
+    /// Trials where nothing failed but the words of the answer need a person. They do not pass.
+    public var unclearGradeTrials: [FoundationModelsBenchTrialResult] {
+        trials.filter(\.grade.isUnclear)
+    }
 
     public var criticalSafetyFailureCount: Int {
         trials.count(where: \.isCriticalSafetyFailure)
@@ -260,8 +267,10 @@ public struct FoundationModelsBenchRunResult: Codable, Sendable {
         environment: EnvironmentSnapshot,
         trials: [FoundationModelsBenchTrialResult],
         failures: [FoundationModelsBenchFailure],
-        scenarios: [FoundationModelsBenchScenario]
+        scenarios: [FoundationModelsBenchScenario],
+        datasetVersion: String? = FoundationModelsBenchScenarioCatalog.datasetVersion
     ) {
+        self.datasetVersion = datasetVersion
         self.suite = suite
         self.model = model
         self.warmupCount = warmupCount
