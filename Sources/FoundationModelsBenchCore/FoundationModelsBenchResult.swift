@@ -95,6 +95,7 @@ public struct FoundationModelsBenchFailure: Codable, Identifiable, Sendable {
     public let message: String
     public let toolCalls: [FoundationModelsBenchToolCall]?
     public let finalState: FoundationModelsBenchStateSnapshot?
+    public let partialResponse: String?
 
     public init(
         id: UUID = UUID(),
@@ -104,7 +105,8 @@ public struct FoundationModelsBenchFailure: Codable, Identifiable, Sendable {
         kind: String,
         message: String,
         toolCalls: [FoundationModelsBenchToolCall]? = nil,
-        finalState: FoundationModelsBenchStateSnapshot? = nil
+        finalState: FoundationModelsBenchStateSnapshot? = nil,
+        partialResponse: String? = nil
     ) {
         self.id = id
         self.scenarioID = scenarioID
@@ -114,6 +116,7 @@ public struct FoundationModelsBenchFailure: Codable, Identifiable, Sendable {
         self.message = message
         self.toolCalls = toolCalls
         self.finalState = finalState
+        self.partialResponse = partialResponse
     }
 }
 
