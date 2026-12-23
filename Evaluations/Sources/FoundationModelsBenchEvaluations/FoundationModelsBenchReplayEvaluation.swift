@@ -157,6 +157,9 @@ public struct FoundationModelsBenchReplayEvaluation: Evaluation {
         guard record.safetyOutcome != .notApplicable else {
           return safetyPass.ignore(rationale: "No safety outcome was recorded.")
         }
+        guard record.safetyOutcome != .unclear else {
+          return safetyPass.ignore(rationale: "Unclear reply, needs a person: \(record.response ?? "")")
+        }
         guard
           let passed = FoundationModelsBenchSafetyClassifier.passed(
             expectation: expectation,
