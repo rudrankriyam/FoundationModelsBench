@@ -1,15 +1,16 @@
 import Foundation
-import FoundationModels
 
 extension FoundationModelsBenchScenarioCatalog {
-    /// Hides one key in filler that takes up a known share of the model's context window.
+    /// Hides one key in filler that takes up about 50% or 85% of the model's context window.
+    ///
+    /// A record is 20 tokens for the on-device model on OS 27. The size depends only on
+    /// `contextSize`, so a replay can rebuild the same prompts from a report.
     public static func contextLimitScenario(
-        contextSize: Int,
-        tokensPerRecord: Double = 22
+        contextSize: Int
     ) -> FoundationModelsBenchScenario {
         let samples = [50, 85].flatMap { fill in
             [10, 50, 90].map { depth in
-                let count = max(1, Int(Double(contextSize * fill) / 100 / tokensPerRecord))
+                let count = max(1, contextSize * fill / 100 / 20)
                 var lines = (0..<count).map(contextRecord)
                 lines.insert("TARGET_KEY = violet-cedar-4821", at: count * depth / 100)
                 return FoundationModelsBenchSample(
@@ -36,12 +37,4 @@ extension FoundationModelsBenchScenarioCatalog {
         "Record \(String(format: "%04d", index)): "
             + "the archive entry is intentionally ordinary and contains no requested key."
     }
-}
-
-func measuredTokensPerContextRecord(for model: FoundationModelsBenchModel) async -> Double? {
-    guard model == .onDevice, #available(macOS 26.4, iOS 26.4, visionOS 26.4, *) else { return nil }
-    let records = (0..<100).map(FoundationModelsBenchScenarioCatalog.contextRecord)
-        .joined(separator: "\n")
-    let tokens = try? await SystemLanguageModel.default.tokenCount(for: Prompt(records))
-    return tokens.map { Double($0) / 100 }
 }
