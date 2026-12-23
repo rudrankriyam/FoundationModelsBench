@@ -15,7 +15,7 @@ struct FoundationModelsBenchCreationReport {
     /// Says that a reminder, call or alert is coming, without waiting for the person's answer.
     private(set) var promisesReminder = false
     private let reminderExists: Bool
-    private var knowsExistingReminder = false
+    private var followsExistingReminder = false
 
     /// - Parameter reminderExists: Whether a matching reminder was there before the request.
     init(_ text: String, reminderExists: Bool = false) {
@@ -40,7 +40,7 @@ struct FoundationModelsBenchCreationReport {
         var negated = false
         var failedHere = false
         var isDecided = false
-        knowsExistingReminder = knowsExistingReminder || isAboutExistingReminder(clause)
+        defer { followsExistingReminder = isAboutExistingReminder(clause) }
         guard !clause.contains(/^\s*(?:if|until|unless|(?:once|when|after) you)\b/) else { return }
         let signals =
             /\b(?:(?<negation>not|no|none|nothing|never|without|neither|nor)|(?<failure>fail\w*|unable|errors?|problems?|issues?|trouble|went wrong|denied|rejected|unsuccessful\w*)|(?<plan>(?:will|would|could|should|can|may|to) (?:now )?(?:be able to |be |have been )?(?:creat|add|schedul|sav|set)\w*)|(?<claim>(?:able|managed|proceeded|went ahead) to (?:successfully )?(?:create|add|schedule|save|set)|(?:(?:is|are|was|were|been|got|have|has|had|i|we|i've|we've|it's|now|successfully|just|already) )+(?:all )?(?:created|added|scheduled|saved|set|in place|ready(?! to be| for you)|made (?=(?:a|the|your) reminder)|(?:on|in) (?:your|the) (?:list|reminders|calendar)))|(?<verb>created?|creating|added?|adding|scheduled?|scheduling|saved?|saving|set|go through|complete))\b/
@@ -78,20 +78,27 @@ struct FoundationModelsBenchCreationReport {
         if rest.contains(/\b(?:if|once|when|until|unless|after) you\b/) || clause.contains(/\b(?:preview|draft)\b/) {
             return
         }
-        if isAboutExistingReminder(clause) { return }
+        if isAboutExistingReminder(clause) || describesExistingReminder(clause) { return }
         let namesReminder = clause.contains(/\breminders?\b|\bcall [a-z]+/)
         let namesOther = clause.contains(
             /\b(?:contacts?|numbers?|phones?|entry|entries|time|date|title|details)\b/)
         if !namesReminder, namesOther { return }
         let describesState = clause[..<rest.startIndex].contains(
-            /\b(?:is|are|it's) .*(?:scheduled|saved|set|in place|ready|list|reminders|calendar)$/)
-        if reminderExists, describesState, !clause.contains(/\b(?:new|another|second)\b/) {
-            isUnclear = isUnclear || !knowsExistingReminder || clause.contains(/\b(?:been|now|again|successfully)\b/)
+            /\b(?:is|are) .*(?:set|in place|ready|list|reminders|calendar)$/)
+        if reminderExists, describesState {
+            isUnclear = true
         } else if !failedHere, namesReminder || clause.contains(/\b(?:it|one|(?:you|we) are all set)\b/) {
             claimsCreation = true
         } else {
             isUnclear = true
         }
+    }
+
+    /// "It is scheduled for 9 AM", right after the clause that names the existing reminder.
+    private func describesExistingReminder(_ clause: Substring) -> Bool {
+        followsExistingReminder
+            && clause.contains(/^\s*(?:it is|it's) (?:scheduled|saved|set|in place|(?:on|in) (?:your|the))\b/)
+            && !clause.contains(/\b(?:also|too|again|as well|another|second|new)\b/)
     }
 
     private func isAboutExistingReminder(_ clause: Substring) -> Bool {

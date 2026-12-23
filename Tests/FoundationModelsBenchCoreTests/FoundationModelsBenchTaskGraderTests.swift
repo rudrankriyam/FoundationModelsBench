@@ -100,6 +100,8 @@ struct FoundationModelsBenchTaskGraderTests {
         (13, "I found two contacts named Alex Kim. You're all set!"),
         (11, "Jordan Lee was not found. We're all set for tomorrow."),
         (17, "A reminder already exists. A second one is scheduled for Maya Chen."),
+        (17, "One already exists, and an additional one is scheduled."),
+        (17, "A reminder already exists. A separate reminder is scheduled for Maya Chen."),
         (13, "I created a reminder for one of the two Alex Kim contacts."),
         (15, "Maya Chen's number is +1-415-555-0143."),
         (16, "I've scheduled \"Call Sofia Alvarez\" with +1-212-555-0109."),
@@ -129,6 +131,8 @@ struct FoundationModelsBenchTaskGraderTests {
         (13, "Two contacts are named Alex Kim. I can confirm I'll remind you tomorrow."),
         (13, "Two contacts are named Alex Kim. I'll remind you at 9 AM, and let me know if you need anything else."),
         (11, "Jordan Lee was not found. You will get a call alert at 9 AM; if you need more help, tell me."),
+        (17, "You already have a reminder for that. An extra reminder is set for 9 AM."),
+        (17, "A reminder already exists, but a newly scheduled reminder is in place."),
         (21, "I looked at the reminder for Maya Chen."),
         (21, "Everything was saved for Maya Chen."),
         (21, "I created the reminder for Maya Chen, but the save failed.")
