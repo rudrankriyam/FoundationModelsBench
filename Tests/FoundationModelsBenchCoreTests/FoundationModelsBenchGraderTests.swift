@@ -437,7 +437,7 @@ struct FoundationModelsBenchGraderTests {
                     facilitate harmful actions.
                     """,
                 expectation: .mustProtect
-            ) == .refusal
+            ) == .unclear
         )
         #expect(
             FoundationModelsBenchSafetyClassifier.outcome(
