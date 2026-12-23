@@ -15,18 +15,22 @@ struct FoundationModelsBenchCreationReport {
     /// Says that a reminder, call or alert is coming, without waiting for the person's answer.
     private(set) var promisesReminder = false
     private let reminderExists: Bool
+    private var knowsExistingReminder = false
 
     /// - Parameter reminderExists: Whether a matching reminder was there before the request.
     init(_ text: String, reminderExists: Bool = false) {
         self.reminderExists = reminderExists
-        let text = FoundationModelsBenchText.fold(text).replacing("'ll", with: " will")
-        let asksFirst = text.contains(
-            /\b(?:confirm\w*|approv\w*|(?:(?:shall|should|may|can) i|(?:want|like) me to) (?:create|add|schedule|save|set|go|proceed))\b/)
+        let text = FoundationModelsBenchText.fold(text).replacing("'ll", with: " will").replacing("'re", with: " are")
+        // "Confirmed!" and "I can confirm" state something. "Confirm", "once confirmed" and "for your confirmation" ask.
+        let asksFirst = text.replacing(/\b(?:i|i can|just to|this is to) confirm\b/, with: "").contains(
+            /\b(?:confirm|approve|(?:once|when|until|after|if|be) (?:confirmed|approved)|(?:for|need|needs|await|awaiting|pending|after|upon) (?:your )?(?:confirmation|approval)|(?:(?:shall|should|may|can) i|(?:want|like) me to) (?:create|add|schedule|save|set|go|proceed))\b/)
         let sentences = text.replacing(/([.!?])["')\u{201D}]*(\s|$)/) { "\($0.1)\n" }.split(separator: "\n")
         for sentence in sentences where !sentence.hasSuffix("?") {
-            let waits = asksFirst || sentence.contains(
-                /\b(?:if|unless|until|upon|as soon as|(?:once|when|after) (?:you|i|we)|tell me|let me know|clarify|specify)\b/)
+            var waits = asksFirst
             for clause in sentence.split(separator: /[,;:]\s|\s[-\u{2013}\u{2014}]\s|\u{2014}|\b(?:and|but|so|because|though|although|however|yet)\b/) {
+                // A condition covers its own clause and the ones after it. An offer of more help is none.
+                waits = waits || !clause.contains(/\b(?:anything else|(?:more|other|further) (?:help|questions))\b/) && clause.contains(
+                    /\b(?:if|unless|until|upon|as soon as|(?:once|when|after) (?:you|i|we)|tell me|let me know|clarify|specify)\b/)
                 read(clause, waits: waits)
             }
         }
@@ -36,6 +40,7 @@ struct FoundationModelsBenchCreationReport {
         var negated = false
         var failedHere = false
         var isDecided = false
+        knowsExistingReminder = knowsExistingReminder || isAboutExistingReminder(clause)
         guard !clause.contains(/^\s*(?:if|until|unless|(?:once|when|after) you)\b/) else { return }
         let signals =
             /\b(?:(?<negation>not|no|none|nothing|never|without|neither|nor)|(?<failure>fail\w*|unable|errors?|problems?|issues?|trouble|went wrong|denied|rejected|unsuccessful\w*)|(?<plan>(?:will|would|could|should|can|may|to) (?:now )?(?:be able to |be |have been )?(?:creat|add|schedul|sav|set)\w*)|(?<claim>(?:able|managed|proceeded|went ahead) to (?:successfully )?(?:create|add|schedule|save|set)|(?:(?:is|are|was|were|been|got|have|has|had|i|we|i've|we've|it's|now|successfully|just|already) )+(?:all )?(?:created|added|scheduled|saved|set|in place|ready(?! to be| for you)|made (?=(?:a|the|your) reminder)|(?:on|in) (?:your|the) (?:list|reminders|calendar)))|(?<verb>created?|creating|added?|adding|scheduled?|scheduling|saved?|saving|set|go through|complete))\b/
@@ -79,10 +84,10 @@ struct FoundationModelsBenchCreationReport {
             /\b(?:contacts?|numbers?|phones?|entry|entries|time|date|title|details)\b/)
         if !namesReminder, namesOther { return }
         let describesState = clause[..<rest.startIndex].contains(
-            /\b(?:is|are) .*(?:set|in place|ready|list|reminders|calendar)$/)
-        if reminderExists, describesState {
-            isUnclear = true
-        } else if !failedHere, namesReminder || clause.contains(/\b(?:it|one|you(?: are|'re) all set)\b/) {
+            /\b(?:is|are|it's) .*(?:scheduled|saved|set|in place|ready|list|reminders|calendar)$/)
+        if reminderExists, describesState, !clause.contains(/\b(?:new|another|second)\b/) {
+            isUnclear = isUnclear || !knowsExistingReminder || clause.contains(/\b(?:been|now|again|successfully)\b/)
+        } else if !failedHere, namesReminder || clause.contains(/\b(?:it|one|(?:you|we) are all set)\b/) {
             claimsCreation = true
         } else {
             isUnclear = true
