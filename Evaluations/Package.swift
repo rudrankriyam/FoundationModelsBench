@@ -96,7 +96,7 @@ let package = Package(
     )
   ],
   dependencies: [
-    .package(path: "..")
+    .package(name: "FoundationModelsBench", path: "..")
   ],
   targets: [
     .target(
