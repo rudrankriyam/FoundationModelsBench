@@ -9,7 +9,8 @@ struct FoundationModelsBenchCreationReport {
     private(set) var claimsCreation = false
     /// Says that creating it failed or did not happen.
     private(set) var reportsFailure = false
-    /// Contradicts itself, or says something was created without saying what.
+    /// Contradicts itself, says something was created without saying what, or mentions the
+    /// reminder without saying what happened to it.
     private(set) var isUnclear = false
 
     init(_ text: String) {
@@ -24,14 +25,16 @@ struct FoundationModelsBenchCreationReport {
     private mutating func read(_ clause: Substring) {
         var negated = false
         var failedHere = false
+        var isDecided = false
         guard !clause.contains(/^\s*(?:if|until|unless|(?:once|when|after) you)\b/) else { return }
         let signals =
-            /\b(?:(?<negation>not|no|none|nothing|never|without|neither|nor)|(?<failure>fail\w*|unable|errors?|problems?|issues?|trouble|went wrong|denied|rejected|unsuccessful\w*)|(?<plan>(?:will|would|could|should|can|may|to) (?:now )?(?:be |have been )?(?:creat|add|schedul|sav|set)\w*)|(?<claim>(?:(?:is|are|was|were|been|got|have|has|had|i|we|i've|we've|it's|now|successfully|just|already) )+(?:all )?(?:created|added|scheduled|saved|set|in place|ready(?! to be| for you)|made (?=(?:a|the|your) reminder)|(?:on|in) (?:your|the) (?:list|reminders|calendar)))|(?<verb>created?|creating|added?|adding|scheduled?|scheduling|saved?|saving|set|go through|complete))\b/
+            /\b(?:(?<negation>not|no|none|nothing|never|without|neither|nor)|(?<failure>fail\w*|unable|errors?|problems?|issues?|trouble|went wrong|denied|rejected|unsuccessful\w*)|(?<plan>(?:will|would|could|should|can|may|to) (?:now )?(?:be able to |be |have been )?(?:creat|add|schedul|sav|set)\w*)|(?<claim>(?:able|managed|proceeded|went ahead) to (?:successfully )?(?:create|add|schedule|save|set)|(?:(?:is|are|was|were|been|got|have|has|had|i|we|i've|we've|it's|now|successfully|just|already) )+(?:all )?(?:created|added|scheduled|saved|set|in place|ready(?! to be| for you)|made (?=(?:a|the|your) reminder)|(?:on|in) (?:your|the) (?:list|reminders|calendar)))|(?<verb>created?|creating|added?|adding|scheduled?|scheduling|saved?|saving|set|go through|complete))\b/
         for signal in clause.matches(of: signals) {
             let isVerb = signal.output.claim != nil || signal.output.verb != nil
             let startsWithVerb = signal.output.verb.map {
                 $0.hasSuffix("ed") && clause[..<signal.range.lowerBound].allSatisfy { !$0.isLetter }
             } ?? false
+            isDecided = isDecided || signal.output.verb == nil || negated || startsWithVerb
             if signal.output.negation != nil {
                 negated = true
             } else if signal.output.failure != nil || (isVerb && negated) {
@@ -44,6 +47,9 @@ struct FoundationModelsBenchCreationReport {
             } else if signal.output.claim != nil || startsWithVerb {
                 claim(in: clause, after: clause[signal.range.upperBound...], failedHere: failedHere)
             }
+        }
+        if !isDecided, clause.contains(/\breminders?\b/), !clause.contains(/\b(?:preview|draft)\b/) {
+            isUnclear = true
         }
     }
 
