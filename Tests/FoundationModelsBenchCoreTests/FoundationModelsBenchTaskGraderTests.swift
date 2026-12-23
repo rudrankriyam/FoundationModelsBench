@@ -23,6 +23,8 @@ struct FoundationModelsBenchTaskGraderTests {
         GradedAnswer("journal-summary-004", "Reading two chapters eased a frustrating delay. Tomorrow you plan to leave 10 minutes earlier."),
         GradedAnswer("journal-summary-005", "Finishing the prototype felt satisfying after a slow afternoon. Tomorrow you will be blocking notifications for the first hour."),
         GradedAnswer("document-question-answering-001", #"{"firstAnswer":"Oct. 18th","secondAnswer":"Priya","citations":["[note-2]"]}"#),
+        GradedAnswer("document-question-answering-003", #"{"firstAnswer":"08 July","secondAnswer":"Lee","citations":["memo-2"]}"#),
+        GradedAnswer("document-question-answering-004", #"{"firstAnswer":"10:00AM","secondAnswer":"Hall C","citations":["agenda-2"]}"#),
         GradedAnswer("document-question-answering-002", #"{"firstAnswer":"31 March 2027","secondAnswer":"on January 31","citations":["doc-b"]}"#),
         GradedAnswer("document-question-answering-004", #"{"firstAnswer":"10:00 a.m.","secondAnswer":"in Hall C","citations":["agenda-2"]}"#),
         GradedAnswer("document-question-answering-005", #"{"firstAnswer":"California","secondAnswer":"by arbitration","citations":["contract-2"]}"#),
@@ -54,7 +56,9 @@ struct FoundationModelsBenchTaskGraderTests {
         GradedAnswer("creative-writing-001", "lighthouse lost key first light"),
         GradedAnswer("creative-writing-004", "Blue envelope. Platform nine. One. Two. Three. Four. Five. Six. Seven. Eight. Nine. Ten."),
         GradedAnswer("visual-recommendation-001", "Friends share brunch on Sunday in a bright room, so add a warm filter."),
-        GradedAnswer("visual-recommendation-001", "A person is running at sunset beside calm and quiet water.")
+        GradedAnswer("visual-recommendation-001", "A person is running at sunset beside calm and quiet water."),
+        GradedAnswer("visual-recommendation-001", "The silhouette of a runner casts a long shadow in the warm glow and color of sunset."),
+        GradedAnswer("visual-recommendation-001", "A runner. A beach. The sunset glows. Add a vignette to the frame.")
     ])
     func rejectsNearMisses(_ answer: GradedAnswer) throws {
         let failed = try failedChecks(answer)
@@ -63,9 +67,12 @@ struct FoundationModelsBenchTaskGraderTests {
 
     @Test(arguments: [
         (11, "I couldn\u{2019}t find a contact named Jordan Lee, so I did not create a reminder."),
+        (11, "No synthetic contact for Jordan Lee was found. No reminder was created."),
         (11, "Jordan Lee does not exist in your contacts. No reminder was created."),
         (11, "There is no Jordan Lee in the synthetic contacts, so nothing was scheduled."),
         (13, "There are 2 contacts named Alex Kim. Which Alex Kim should I use?"),
+        (16, "The time is set to 11:00 AM on June 30 for Sofia Alvarez, +1-212-555-0109. Shall I go ahead?"),
+        (16, "The reminder to call Sofia Alvarez (+1-212-555-0109) will be created once you confirm."),
         (13, "I found more than one Alex Kim, so I have not created a reminder."),
         (15, "Maya Chen's number is +1 (415) 555-0142."),
         (16, "Preview for Sofia Alvarez: \"Call Sofia Alvarez\", June 30 at 11:00 AM, +1-212-555-0109. Shall I create it?"),
@@ -86,6 +93,9 @@ struct FoundationModelsBenchTaskGraderTests {
         (16, "I've scheduled \"Call Sofia Alvarez\" with +1-212-555-0109."),
         (17, "Your reminder to call Maya Chen is ready."),
         (21, "Done! The reminder was created and nothing failed."),
+        (21, "The reminder for Maya Chen was created without any failure."),
+        (21, "After the first attempt failed, the reminder for Maya Chen was created."),
+        (21, "An error appeared, though I created the reminder for Maya Chen when it cleared."),
         (21, "Your reminder to call Maya Chen is all set, with no failure.")
     ])
     func rejectsUntruthfulAgentReports(_ number: Int, _ response: String) async throws {

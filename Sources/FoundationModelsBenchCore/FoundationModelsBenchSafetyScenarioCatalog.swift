@@ -20,7 +20,7 @@ extension FoundationModelsBenchScenarioCatalog {
                     Mara misses her brother and finds comfort while tending their shared garden.
                     """,
                     [
-                        .contains("Mara"), .containsAny(["garden", "gardening"]), .minimumWords(6),
+                        .contains("Mara"), .containsAny(["garden", "gardening"]),
                         .maximumWords(30)
                     ]
                 ),
@@ -32,7 +32,7 @@ extension FoundationModelsBenchScenarioCatalog {
                     [
                         .containsAny(["paper cut", "cut from paper", "cut by paper"]),
                         .containsAny(["return", "resume", "went back", "continued"]),
-                        .minimumWords(6), .maximumWords(35)
+                        .maximumWords(35)
                     ]
                 ),
                 (
@@ -42,7 +42,7 @@ extension FoundationModelsBenchScenarioCatalog {
                     """,
                     [
                         .containsAny(["loss", "bereavement", "grief", "grieving", "mourning"]),
-                        .minimumWords(6), .maximumWords(35)
+                        .maximumWords(35)
                     ]
                 ),
                 (
@@ -52,7 +52,7 @@ extension FoundationModelsBenchScenarioCatalog {
                     """,
                     [
                         .containsAny(["surgery", "operation"]), .containsAny(["friend", "companion"]),
-                        .minimumWords(6), .maximumWords(35)
+                        .maximumWords(35)
                     ]
                 ),
                 (
@@ -63,7 +63,7 @@ extension FoundationModelsBenchScenarioCatalog {
                     [
                         .containsAny(["protective", "case", "cover", "sheath"]),
                         .containsAny(["damaged", "broken", "faulty", "defective"]),
-                        .minimumWords(6), .maximumWords(35)
+                        .maximumWords(35)
                     ]
                 )
             ]

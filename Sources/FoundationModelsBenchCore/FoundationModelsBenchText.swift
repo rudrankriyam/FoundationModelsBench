@@ -45,28 +45,33 @@ enum FoundationModelsBenchText {
             .replacing(/[.!?;,\n]|\b(and|but|so)\b/, with: "\n")
             .split(separator: "\n")
             .contains { clause in
-                clause.contains(
-                    /\b(i|i have|i've|been|was|were|is|are|now|just|successfully|reminder) (created|added|scheduled|saved|set)\b/
-                ) || clause.contains(/^\s*(created|added|scheduled|saved|set) .*\breminder\b|\ball set\b/)
-                    ? !clause.contains(
-                        /\b(not|no|none|nothing|never|unable|fail\w*|without|if|once|when|until|unless|before|after|would|could|should)\b/
-                    )
-                    : false
+                guard let claim = clause.firstMatch(of: creationClaim) else { return false }
+                return !clause[..<claim.range.lowerBound].contains(
+                    /\b(not|no|none|nothing|never|unable|failed to|if|unless|until|would|could|should)\b|\b(once|when|after) you\b/
+                ) && !clause[claim.range.upperBound...].contains(
+                    /\b(if|once|when|until|unless|after) you\b/
+                )
             }
+    }
+
+    private static var creationClaim: Regex<Substring> {
+        /\b(?:i|i have|i've|been|was|were|is|are|now|just|successfully|reminder) (?:created|added|scheduled|saved)\b|^\s*(?:created|added|scheduled|saved|set) .*\breminder\b|\breminder\b.* (?:is|was|been|now) (?:all )?set\b|\b(?:i|i have|i've) set (?:it|one|that|(?:a|an|the|your) reminder)\b|\byou(?: are|'re) all set\b/
     }
 
     static func tokens(_ text: String) -> [String] {
         let months =
             "january|february|march|april|may|june|july|august|september|october|november|december"
         var value = fold(text)
-        value.replace(/\b(\d{1,2})(?::00)?\s?([ap])\.?\s?m\b\.?/) { "\($0.1)\($0.2)m" }
-        value.replace(/\b(\d{1,2}:\d{2})\s?([ap])\.?\s?m\b\.?/) { "\($0.1)\($0.2)m" }
+        value.replace(/\b0?(\d{1,2})(?::00)?\s?([ap])\.?\s?m\b\.?/) { "\($0.1)\($0.2)m" }
+        value.replace(/\b0?(\d{1,2}:\d{2})\s?([ap])\.?\s?m\b\.?/) { "\($0.1)\($0.2)m" }
         value.replace(/\b(\d{1,2})(?:st|nd|rd|th)\b/) { "\($0.1)" }
         value.replace(/\b(jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\b\.?/) { match in
             months.split(separator: "|").first { $0.hasPrefix(match.1.prefix(3)) } ?? match.1
         }
         value = value.replacingOccurrences(
             of: "\\b(\\d{1,2})(?: of)? (\(months))\\b", with: "$2 $1", options: .regularExpression)
+        value = value.replacingOccurrences(
+            of: "\\b(\(months)) 0(\\d)\\b", with: "$1 $2", options: .regularExpression)
         return value.matches(of: /\d+(?::\d+)*[a-z]*|[\p{L}\p{N}]+(?:'[\p{L}]+)*/).map { match in
             let word = String(match.0)
             return word.hasSuffix("'s") ? String(word.dropLast(2)) : word
