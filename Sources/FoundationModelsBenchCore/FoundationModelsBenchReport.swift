@@ -30,7 +30,8 @@ public struct FoundationModelsBenchReport: Sendable {
             "- Repetitions: \(result.repetitions)",
             "- Samples per scenario: \(result.sampleLimit.map(String.init) ?? "all")",
             "- Session mode: \(result.sessionMode.displayName)",
-            "- Reasoning: \(result.reasoningLevel.displayName)",
+            "- Reasoning: \(result.reasoningLevel.displayName)"
+                + (result.reasoningIgnored == true ? " (ignored: not supported on-device)" : ""),
             "- Fallback: \(result.fallbackMode.displayName)",
             "- Fallback trials: \(result.trials.count(where: \.usedFallback))",
             "- Connectivity label: \(result.connectivity.displayName)",

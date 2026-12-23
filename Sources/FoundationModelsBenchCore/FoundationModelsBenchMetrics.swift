@@ -100,7 +100,11 @@ public struct FoundationModelsBenchDistribution: Codable, Sendable {
         let sorted = values.sorted()
         count = sorted.count
         minimum = sorted.first
-        median = Self.percentile(0.5, values: sorted)
+        let middle = sorted.count / 2
+        median = sorted.isEmpty
+            ? nil
+            : sorted.count.isMultiple(of: 2)
+                ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]
         p90 = Self.percentile(0.9, values: sorted)
         maximum = sorted.last
 

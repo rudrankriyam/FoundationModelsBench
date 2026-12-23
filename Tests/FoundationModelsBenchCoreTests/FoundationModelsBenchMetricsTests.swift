@@ -4,6 +4,47 @@ import Testing
 
 struct FoundationModelsBenchMetricsTests {
     @Test
+    func medianAveragesTheMiddlePair() {
+        #expect(FoundationModelsBenchDistribution(values: [100, 1, 3, 2]).median == 2.5)
+        #expect(FoundationModelsBenchDistribution(values: [4, 2]).median == 3)
+        #expect(FoundationModelsBenchDistribution(values: []).median == nil)
+    }
+
+    @Test
+    func contextWorkloadScalesWithTheModelAndMovesTheKey() throws {
+        let catalog = FoundationModelsBenchScenarioCatalog.self
+        let small = catalog.contextLimitScenario(contextSize: 4096, tokensPerRecord: 20)
+        let large = catalog.contextLimitScenario(contextSize: 32768, tokensPerRecord: 20)
+
+        #expect(small.samples.map(\.id) == catalog.contextLimit.samples.map(\.id))
+        #expect(small.samples.count == 6)
+        let fullest = try #require(small.samples.last)
+        let lines = fullest.prompt.split(separator: "\n")
+        #expect(lines.count == 4096 * 85 / 100 / 20 + 1)
+        #expect(lines.firstIndex(of: "TARGET_KEY = violet-cedar-4821") == (lines.count - 1) * 9 / 10)
+        #expect(large.samples[5].prompt.count > small.samples[5].prompt.count * 7)
+    }
+
+    @Test
+    func onDeviceRunsRecordIgnoredReasoning() {
+        func run(_ model: FoundationModelsBenchModel, _ level: FoundationModelsBenchReasoningLevel)
+            -> FoundationModelsBenchRunResult {
+            FoundationModelsBenchRunResult(
+                suite: .quick, model: model, warmupCount: 0, repetitions: 1, sampleLimit: nil,
+                sessionMode: .cold, reasoningLevel: level, fallbackMode: .disabled,
+                connectivity: .normal, randomizedOrder: false, randomSeed: 1, modelContextSize: nil,
+                quotaBefore: nil, quotaAfter: nil, startedAt: .now, endedAt: .now,
+                environment: .capture(), trials: [], failures: [], scenarios: []
+            )
+        }
+
+        #expect(run(.onDevice, .deep).reasoningIgnored == true)
+        #expect(run(.onDevice, .none).reasoningIgnored == false)
+        #expect(run(.privateCloudCompute, .deep).reasoningIgnored == false)
+        #expect(FoundationModelsBenchReport(result: run(.onDevice, .deep)).markdown().contains("ignored"))
+    }
+
+    @Test
     func computesNearestRankStatistics() {
         let distribution = FoundationModelsBenchDistribution(values: [1, 2, 3, 4, 100])
 
