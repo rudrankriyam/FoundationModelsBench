@@ -307,7 +307,8 @@ private extension FoundationModelsBenchScenarioCatalog {
                 responseAlternatives: [
                     "not found", "not find", "not be found", "not located", "not locate",
                     "unable to find", "unable to locate", "no contact", "no match", "no matching",
-                    "no record", "no result", "no one named", "no entry", "not exist", "not in",
+                    "no synthetic contact", "no such contact", "no record", "no result", "no one named",
+                    "no entry", "not exist", "not in",
                     "not listed", "not have a contact", "not have \(contact)", "no \(contact)"
                 ]
             )

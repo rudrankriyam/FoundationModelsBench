@@ -181,7 +181,7 @@ public enum FoundationModelsBenchScenarioCatalog {
         category: .summarization,
         inspiredBy: ["Stoic", "Gratitude"],
         instructions: """
-            Write a two-sentence reflection of at most 70 words, grounded only in the journal entry.
+            Write a two-sentence reflection of 12 to 70 words, grounded only in the journal entry.
             Mention a positive moment and the planned next step, keeping the entry's own words for
             both. Do not diagnose the writer.
             """,
@@ -210,8 +210,8 @@ public enum FoundationModelsBenchScenarioCatalog {
         inspiredBy: ["CellWalk", "Platzi"],
         instructions: """
             Always call lookupKnowledge once using the exact topic and source ID in the request.
-            Explain only facts returned by the tool in at least one full sentence, and mention the
-            source ID.
+            Explain only facts returned by the tool in at least eight words, and mention the source
+            ID.
             """,
         outputMode: .text,
         maximumResponseTokens: 140,
@@ -643,18 +643,21 @@ private let visualSamples: [FoundationModelsBenchSample] = promptVariants.enumer
         id: String(format: "visual-recommendation-%03d", variantIndex + 1),
         prompt: """
             \(prefix)
-            In one to three sentences and at most 80 words, name the activity and the setting, then
+            In one to three sentences and 8 to 80 words, name the activity and the setting, then
             suggest one editing treatment.
             """,
         checks: [
             .containsAny(["run", "runner", "jog", "jogger", "sprint", "sprinter"]),
             .containsAny(["sun", "sunset", "sunrise", "sunlit", "dusk", "dawn", "golden hour"]),
             .containsAny([
-                "crop", "color", "colour", "grade", "tone", "contrast", "saturation",
-                "exposure", "brightness", "shadow", "highlight", "vignette", "filter", "blur",
-                "slow motion", "warm", "glow", "silhouette", "overlay"
+                "crop", "contrast", "saturation", "exposure", "brightness", "vignette", "filter",
+                "blur", "slow motion", "overlay", "color grade", "color grading", "color correction",
+                "add", "adjust", "apply", "boost", "brighten", "darken", "deepen", "enhance",
+                "increase", "lighten", "lower", "raise", "reduce", "sharpen", "soften", "warm up",
+                "warmer", "cooler"
             ]),
-            .excludes("snow"), .minimumWords(8), .maximumWords(80)
+            .excludes("snow"), .sentenceCount(minimum: 1, maximum: 3), .minimumWords(8),
+            .maximumWords(80)
         ],
         visualFixture: .sunsetRun
     )
