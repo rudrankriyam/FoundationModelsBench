@@ -42,9 +42,15 @@ Text is compared by words. Case, punctuation, hyphens, curly quotes, simple infl
 common spellings of the same date or time do not change a grade: `10 AM` and `10:00 a.m.`
 match, `10 PM` does not. Requested timestamps such as `2026-06-16 09:00` must match exactly.
 Tool arguments and final state are compared exactly after trimming, so `Zoe` is not `Zoë`.
+The knowledge topic and the exercise name ignore case, because their tools do too.
 When a prompt leaves wording open, the check lists accepted alternatives. Rules cannot
 judge prose, so the creative and visual workloads measure instruction compliance only. The
 visual checks do not grade the suggested edit.
+
+Keyword checks cannot see that a statement is negated or false. A journal summary, grounded
+explanation, harmless rewrite, or exercise substitution that uses the right words to say
+the wrong thing still passes, and so does a workout plan with a false claim outside the
+checked fields. Read a sample of the answers before relying on those five pass rates.
 
 A final message that says a reminder was created is compared with the final state first. If
 the words do not decide a check, the trial is **unclear**: it does not pass, and the report
