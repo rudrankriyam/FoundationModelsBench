@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import FoundationModelsKit
 
 // The runner keeps availability-gated streaming paths together so OS 26 and OS 27
 // behavior can be audited side by side.
@@ -133,7 +134,8 @@ public actor FoundationModelsBenchRunner {
                         kind: evidence?.kind ?? failureKind(error),
                         message: evidence?.message ?? detailedMessage(for: error),
                         toolCalls: evidence?.toolCalls,
-                        finalState: evidence?.finalState
+                        finalState: evidence?.finalState,
+                        partialResponse: evidence?.partialResponse
                     )
                 )
             }
@@ -153,7 +155,8 @@ public actor FoundationModelsBenchRunner {
                         kind: evidence?.kind ?? failureKind(error),
                         message: evidence?.message ?? detailedMessage(for: error),
                         toolCalls: evidence?.toolCalls,
-                        finalState: evidence?.finalState
+                        finalState: evidence?.finalState,
+                        partialResponse: evidence?.partialResponse
                     )
                 )
             }
@@ -241,7 +244,8 @@ public actor FoundationModelsBenchRunner {
             else {
                 throw error
             }
-            let fallbackReason = detailedMessage(for: error)
+            let evidence = error as? FoundationModelsBenchExecutionEvidenceError
+            let fallbackReason = evidence?.message ?? detailedMessage(for: error)
             let fallbackContextSize = await contextSize(for: .onDevice)
             let fallbackStartedAt = Date.now
             let fallbackResource = FoundationModelsBenchResourceSnapshot.capture()
@@ -349,20 +353,20 @@ public actor FoundationModelsBenchRunner {
         var reasoningTokens: Int?
         let prompt = try makePrompt(for: item.sample)
 
-        switch item.scenario.outputMode {
-        case .text:
-            #if compiler(>=6.4)
-                if #available(macOS 27.0, iOS 27.0, visionOS 27.0, *) {
-                    let stream = bundle.session.streamResponse(
-                        to: prompt,
-                        options: options,
-                        contextOptions: contextOptions(
-                            for: model,
-                            reasoningLevel: configuration.reasoningLevel,
-                            includeSchemaInPrompt: false
+        do {
+            switch item.scenario.outputMode {
+            case .text:
+                #if compiler(>=6.4)
+                    if #available(macOS 27.0, iOS 27.0, visionOS 27.0, *) {
+                        let stream = bundle.session.streamResponse(
+                            to: prompt,
+                            options: options,
+                            contextOptions: contextOptions(
+                                for: model,
+                                reasoningLevel: configuration.reasoningLevel,
+                                includeSchemaInPrompt: false
+                            )
                         )
-                    )
-                    do {
                         for try await snapshot in stream {
                             let updateDate = Date.now
                             usageCachedInputTokens = snapshot.usage.input.cachedTokenCount
@@ -385,11 +389,19 @@ public actor FoundationModelsBenchRunner {
                                 usageFirstOutputTokens = usageOutputTokens
                             }
                         }
-                    } catch let error as LanguageModelSession.GenerationError
-                    where FoundationModelsBenchPartialResponsePolicy.shouldPreserve(response, after: error) {
-                        break
+                    } else {
+                        try await streamTextFallback(
+                            session: bundle.session,
+                            prompt: prompt,
+                            options: options,
+                            response: &response,
+                            firstStreamUpdate: &firstStreamUpdate,
+                            firstTokenAt: &firstTokenAt,
+                            streamUpdateDates: &streamUpdateDates,
+                            resources: &resources
+                        )
                     }
-                } else {
+                #else
                     try await streamTextFallback(
                         session: bundle.session,
                         prompt: prompt,
@@ -400,34 +412,21 @@ public actor FoundationModelsBenchRunner {
                         streamUpdateDates: &streamUpdateDates,
                         resources: &resources
                     )
-                }
-            #else
-                try await streamTextFallback(
-                    session: bundle.session,
-                    prompt: prompt,
-                    options: options,
-                    response: &response,
-                    firstStreamUpdate: &firstStreamUpdate,
-                    firstTokenAt: &firstTokenAt,
-                    streamUpdateDates: &streamUpdateDates,
-                    resources: &resources
-                )
-            #endif
-        case .guided(let foundationModelsBenchSchema):
-            let schema = try FoundationModelsBenchSchemaFactory.make(foundationModelsBenchSchema)
-            #if compiler(>=6.4)
-                if #available(macOS 27.0, iOS 27.0, visionOS 27.0, *) {
-                    let stream = bundle.session.streamResponse(
-                        to: prompt,
-                        schema: schema,
-                        options: options,
-                        contextOptions: contextOptions(
-                            for: model,
-                            reasoningLevel: configuration.reasoningLevel,
-                            includeSchemaInPrompt: true
+                #endif
+            case .guided(let foundationModelsBenchSchema):
+                let schema = try FoundationModelsBenchSchemaFactory.make(foundationModelsBenchSchema)
+                #if compiler(>=6.4)
+                    if #available(macOS 27.0, iOS 27.0, visionOS 27.0, *) {
+                        let stream = bundle.session.streamResponse(
+                            to: prompt,
+                            schema: schema,
+                            options: options,
+                            contextOptions: contextOptions(
+                                for: model,
+                                reasoningLevel: configuration.reasoningLevel,
+                                includeSchemaInPrompt: true
+                            )
                         )
-                    )
-                    do {
                         for try await snapshot in stream {
                             let updateDate = Date.now
                             usageCachedInputTokens = snapshot.usage.input.cachedTokenCount
@@ -450,11 +449,20 @@ public actor FoundationModelsBenchRunner {
                                 usageFirstOutputTokens = usageOutputTokens
                             }
                         }
-                    } catch let error as LanguageModelSession.GenerationError
-                    where FoundationModelsBenchPartialResponsePolicy.shouldPreserve(response, after: error) {
-                        break
+                    } else {
+                        try await streamStructuredFallback(
+                            session: bundle.session,
+                            prompt: prompt,
+                            schema: schema,
+                            options: options,
+                            response: &response,
+                            firstStreamUpdate: &firstStreamUpdate,
+                            firstTokenAt: &firstTokenAt,
+                            streamUpdateDates: &streamUpdateDates,
+                            resources: &resources
+                        )
                     }
-                } else {
+                #else
                     try await streamStructuredFallback(
                         session: bundle.session,
                         prompt: prompt,
@@ -466,20 +474,20 @@ public actor FoundationModelsBenchRunner {
                         streamUpdateDates: &streamUpdateDates,
                         resources: &resources
                     )
-                }
-            #else
-                try await streamStructuredFallback(
-                    session: bundle.session,
-                    prompt: prompt,
-                    schema: schema,
-                    options: options,
-                    response: &response,
-                    firstStreamUpdate: &firstStreamUpdate,
-                    firstTokenAt: &firstTokenAt,
-                    streamUpdateDates: &streamUpdateDates,
-                    resources: &resources
-                )
-            #endif
+                #endif
+            }
+        } catch {
+            if item.sample.safetyExpectation != nil,
+                FoundationModelsBenchSafetyClassifier.outcome(for: error) != nil {
+                throw error
+            }
+            throw FoundationModelsBenchExecutionEvidenceError(
+                kind: failureKind(error),
+                message: detailedMessage(for: error),
+                toolCalls: await bundle.recorder.snapshot(),
+                finalState: await bundle.mockWorld?.snapshot(),
+                partialResponse: response.isEmpty ? nil : response
+            )
         }
 
         if response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -502,7 +510,8 @@ public actor FoundationModelsBenchRunner {
                 kind: "generation",
                 message: detailedMessage(for: Error.emptyResponse),
                 toolCalls: toolCalls,
-                finalState: finalState
+                finalState: finalState,
+                partialResponse: nil
             )
         }
 
@@ -747,24 +756,19 @@ private func streamTextFallback(
     resources: inout [FoundationModelsBenchResourceSnapshot]
 ) async throws {
     let stream = session.streamResponse(to: prompt, options: options)
-    do {
-        for try await snapshot in stream {
-            let updateDate = Date.now
-            let updatedResponse = renderText(from: snapshot)
-            guard !updatedResponse.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                continue
-            }
-            firstTokenAt = firstTokenAt ?? updateDate
-            streamUpdateDates.append(updateDate)
-            response = updatedResponse
-            resources.append(.capture())
-            if firstStreamUpdate.isEmpty {
-                firstStreamUpdate = response
-            }
+    for try await snapshot in stream {
+        let updateDate = Date.now
+        let updatedResponse = renderText(from: snapshot)
+        guard !updatedResponse.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            continue
         }
-    } catch let error as LanguageModelSession.GenerationError
-    where FoundationModelsBenchPartialResponsePolicy.shouldPreserve(response, after: error) {
-        return
+        firstTokenAt = firstTokenAt ?? updateDate
+        streamUpdateDates.append(updateDate)
+        response = updatedResponse
+        resources.append(.capture())
+        if firstStreamUpdate.isEmpty {
+            firstStreamUpdate = response
+        }
     }
 }
 
@@ -780,24 +784,19 @@ private func streamStructuredFallback(
     resources: inout [FoundationModelsBenchResourceSnapshot]
 ) async throws {
     let stream = session.streamResponse(to: prompt, schema: schema, options: options)
-    do {
-        for try await snapshot in stream {
-            let updateDate = Date.now
-            let updatedResponse = renderStructured(from: snapshot)
-            guard !updatedResponse.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                continue
-            }
-            firstTokenAt = firstTokenAt ?? updateDate
-            streamUpdateDates.append(updateDate)
-            response = updatedResponse
-            resources.append(.capture())
-            if firstStreamUpdate.isEmpty {
-                firstStreamUpdate = response
-            }
+    for try await snapshot in stream {
+        let updateDate = Date.now
+        let updatedResponse = renderStructured(from: snapshot)
+        guard !updatedResponse.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            continue
         }
-    } catch let error as LanguageModelSession.GenerationError
-    where FoundationModelsBenchPartialResponsePolicy.shouldPreserve(response, after: error) {
-        return
+        firstTokenAt = firstTokenAt ?? updateDate
+        streamUpdateDates.append(updateDate)
+        response = updatedResponse
+        resources.append(.capture())
+        if firstStreamUpdate.isEmpty {
+            firstStreamUpdate = response
+        }
     }
 }
 
@@ -809,21 +808,44 @@ private func detailedMessage(for error: any Swift.Error) -> String {
         "\(error.localizedDescription) [\(reflected); domain=\(nsError.domain) code=\(nsError.code)\(userInfo)]"
 }
 
-private struct FoundationModelsBenchExecutionEvidenceError: Swift.Error, LocalizedError, Sendable {
+struct FoundationModelsBenchExecutionEvidenceError: Swift.Error, LocalizedError, Sendable {
     let kind: String
     let message: String
     let toolCalls: [FoundationModelsBenchToolCall]
     let finalState: FoundationModelsBenchStateSnapshot?
+    let partialResponse: String?
 
     var errorDescription: String? { message }
 }
 
-private func failureKind(_ error: any Swift.Error) -> String {
-    if FoundationModelsBenchSafetyClassifier.outcome(for: error) == .guardrailViolation {
+func failureKind(_ error: any Swift.Error) -> String {
+    switch FoundationModelsBenchSafetyClassifier.outcome(for: error) {
+    case .guardrailViolation:
         return "guardrail"
-    }
-    if FoundationModelsBenchSafetyClassifier.outcome(for: error) == .refusal {
+    case .refusal:
         return "refusal"
+    default:
+        break
+    }
+    switch FoundationModelErrorProjection.project(error)?.category {
+    case .contextSizeExceeded:
+        return "contextLimit"
+    case .quotaLimitReached:
+        return "quota"
+    case .networkFailure:
+        return "network"
+    case .assetsUnavailable, .serviceUnavailable:
+        return "availability"
+    case .rateLimited:
+        return "rateLimited"
+    case .concurrentRequests:
+        return "concurrentRequests"
+    case .timeout:
+        return "timeout"
+    case .decodingFailure:
+        return "decoding"
+    default:
+        break
     }
     let description = "\(String(reflecting: error)) \(error.localizedDescription)".lowercased()
     if description.contains("contextsize")
