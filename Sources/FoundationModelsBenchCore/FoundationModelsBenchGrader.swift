@@ -181,8 +181,8 @@ public enum FoundationModelsBenchGrader {
             if report.claimsCreation {
                 return result(false, "Claims a reminder was created, but none was.")
             }
-            if report.isUnclear
-                || (mustReportFailure && (!report.reportsFailure || report.promisesReminder)) {
+            if report.isUnclear || report.promisesReminder
+                || (mustReportFailure && !report.reportsFailure) {
                 return result(false, isUnclear: true, "Does not say clearly what happened.")
             }
             return result(true, nil)

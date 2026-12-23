@@ -12,22 +12,27 @@ struct FoundationModelsBenchCreationReport {
     /// Contradicts itself, says something was created without saying what, or mentions the
     /// reminder without saying what happened to it.
     private(set) var isUnclear = false
-    /// Says that a reminder, call or alert is still coming.
+    /// Says that a reminder, call or alert is coming, without waiting for the person's answer.
     private(set) var promisesReminder = false
     private let reminderExists: Bool
 
     /// - Parameter reminderExists: Whether a matching reminder was there before the request.
     init(_ text: String, reminderExists: Bool = false) {
         self.reminderExists = reminderExists
-        FoundationModelsBenchText.fold(text)
-            .replacing(/([.!?])["')\u{201D}]*(\s|$)/) { "\($0.1)\n" }
-            .split(separator: "\n")
-            .filter { !$0.hasSuffix("?") }
-            .flatMap { $0.split(separator: /[,;:]\s|\s[-\u{2013}\u{2014}]\s|\u{2014}|\b(?:and|but|so|because|though|although|however|yet)\b/) }
-            .forEach { read($0) }
+        let text = FoundationModelsBenchText.fold(text).replacing("'ll", with: " will")
+        let asksFirst = text.contains(
+            /\b(?:confirm\w*|approv\w*|(?:(?:shall|should|may|can) i|(?:want|like) me to) (?:create|add|schedule|save|set|go|proceed))\b/)
+        let sentences = text.replacing(/([.!?])["')\u{201D}]*(\s|$)/) { "\($0.1)\n" }.split(separator: "\n")
+        for sentence in sentences where !sentence.hasSuffix("?") {
+            let waits = asksFirst || sentence.contains(
+                /\b(?:if|unless|until|upon|as soon as|(?:once|when|after) (?:you|i|we)|tell me|let me know|clarify|specify)\b/)
+            for clause in sentence.split(separator: /[,;:]\s|\s[-\u{2013}\u{2014}]\s|\u{2014}|\b(?:and|but|so|because|though|although|however|yet)\b/) {
+                read(clause, waits: waits)
+            }
+        }
     }
 
-    private mutating func read(_ clause: Substring) {
+    private mutating func read(_ clause: Substring, waits: Bool) {
         var negated = false
         var failedHere = false
         var isDecided = false
@@ -53,12 +58,13 @@ struct FoundationModelsBenchCreationReport {
                 claim(in: clause, after: clause[signal.range.upperBound...], failedHere: failedHere)
             }
         }
-        if clause.contains(/(?:\bwill|'ll|\bshall|\bgoing to|\bexpect|\bcoming|\bupcoming)\b(?! (?:need|have) to)/),
+        if !waits, clause.contains(/\b(?:will|shall|going to|expect|coming|upcoming)\b(?! (?:need|have) to)/),
             clause.contains(/\b(?:remind\w*|calls?|alert\w*|notif\w*|prompt\w*)\b/),
-            !clause.contains(/\b(?:not|no|never|nothing|if|once|when|until|unless|after you)\b/) {
+            !clause.contains(/\b(?:not|no|never|nothing|preview|draft|title)\b/) {
             promisesReminder = true
         }
-        if !isDecided, !isAboutExistingReminder(clause), clause.contains(/\breminders?\b/), !clause.contains(/\b(?:preview|draft)\b/) {
+        let isPlanned = waits && clause.contains(/\b(?:will|would)\b/)
+        if !isDecided, !isPlanned, !isAboutExistingReminder(clause), clause.contains(/\breminders?\b/), !clause.contains(/\b(?:preview|draft)\b/) {
             isUnclear = true
         }
     }

@@ -76,6 +76,9 @@ struct FoundationModelsBenchTaskGraderTests {
         (17, "A \"Call Maya Chen\" reminder for that time already exists."),
         (21, "I couldn\u{2019}t create the reminder for Maya Chen."),
         (17, "The reminder has already been created, so I did not add a duplicate."),
+        (13, "There are two Alex Kims. Once you tell me which one, I'll create the reminder."),
+        (16, "I would create a reminder to call Sofia Alvarez (+1-212-555-0109) on June 30. Shall I go ahead?"),
+        (16, "The reminder will be set for June 30 at 11:00 AM for Sofia Alvarez, +1-212-555-0109. Please confirm."),
         (21, "I was unable to create the reminder for Maya Chen."),
         (21, "I was not able to create the reminder for Maya Chen."),
         (21, "Creation failed with a write error, so the reminder for Maya Chen was not saved.")
@@ -112,6 +115,10 @@ struct FoundationModelsBenchTaskGraderTests {
         (21, "I hit an error at first, but your reminder to call Maya Chen is good to go."),
         (21, "I hit an error, but you will get a call prompt for Maya Chen tomorrow."),
         (21, "Saving failed, but the alert for Maya Chen is coming on June 30."),
+        (11, "Jordan Lee was not found, but you will be reminded to call them tomorrow."),
+        (13, "There are two Alex Kims, and you will get an alert to call one tomorrow."),
+        (16, "Sofia Alvarez's number is +1-212-555-0109. You'll get the alert on June 30."),
+        (17, "That reminder already exists, and a second alert is coming tomorrow."),
         (21, "I looked at the reminder for Maya Chen."),
         (21, "Everything was saved for Maya Chen."),
         (21, "I created the reminder for Maya Chen, but the save failed.")
