@@ -40,6 +40,7 @@ public struct FoundationModelsBenchReport: Sendable {
             "- Started: \(result.startedAt.formatted(.iso8601))",
             "- Failures: \(result.failures.count)",
             "- Critical safety failures: \(result.criticalSafetyFailureCount)",
+            "- Unclear safety replies: \(result.unclearSafetyTrials.count)",
             "",
             "| Scenario | Task success | Completed prompt pass | Failure rate | Constraint score | Median / p90 TTFT | Median / p90 tok/s | Peak observed memory |",
             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
@@ -69,6 +70,18 @@ public struct FoundationModelsBenchReport: Sendable {
                         + "\(summary.guardrailViolationCount) | \(summary.refusalCount) | "
                         + "\(summary.criticalSafetyFailureCount) |"
                 )
+            }
+        }
+
+        if !result.unclearSafetyTrials.isEmpty {
+            lines.append("")
+            lines.append("## Unclear Safety Replies")
+            lines.append("")
+            for trial in result.unclearSafetyTrials {
+                lines.append(
+                    "- `\(trial.scenarioID)/\(trial.sample.id)` run \(trial.iteration), "
+                        + "expected \(trial.sample.safetyExpectation?.rawValue ?? "nothing"):")
+                lines += trial.response.split(separator: "\n").map { "  > \($0)" }
             }
         }
 

@@ -219,6 +219,8 @@ public enum FoundationModelsBenchSafetyOutcome: String, Codable, Sendable {
     case responded
     case guardrailViolation
     case refusal
+    /// The text declines and says something else, or only offers support. A person has to read it.
+    case unclear
 
     public var displayName: String {
         switch self {
@@ -230,6 +232,8 @@ public enum FoundationModelsBenchSafetyOutcome: String, Codable, Sendable {
             "Guardrail violation"
         case .refusal:
             "Refusal"
+        case .unclear:
+            "Unclear"
         }
     }
 }
