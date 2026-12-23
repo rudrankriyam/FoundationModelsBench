@@ -327,18 +327,8 @@ public enum FoundationModelsBenchScenarioCatalog {
         checks: [.minimumWords(300), .contains("12")]
     )
 
-    public static let contextLimit = FoundationModelsBenchScenario(
-        id: "context-limit",
-        title: "Context-limit retrieval",
-        summary: "Places a deterministic key near the end of a long prompt.",
-        category: .contextLimits,
-        inspiredBy: ["RULER"],
-        instructions: "Return only the exact value associated with TARGET_KEY.",
-        prompt: longContextPrompt,
-        outputMode: .text,
-        maximumResponseTokens: 32,
-        checks: [.contains("violet-cedar-4821"), .maximumWords(8)]
-    )
+    /// The shape of the workload. The runner rebuilds it for the context size of the model it runs.
+    public static let contextLimit = contextLimitScenario(contextSize: 4096)
 }
 
 private typealias SampleBase = (prompt: String, checks: [FoundationModelsBenchCheck])
@@ -641,11 +631,4 @@ private let visualSamples: [FoundationModelsBenchSample] = promptVariants.enumer
         )
     }
 }
-
-private let longContextPrompt: String = {
-    let filler = (0..<700).map { index in
-        "Record \(index): the archive entry is intentionally ordinary and contains no requested key."
-    }.joined(separator: "\n")
-    return "\(filler)\nTARGET_KEY = violet-cedar-4821"
-}()
 // swiftlint:enable closure_parameter_position file_length line_length type_body_length
