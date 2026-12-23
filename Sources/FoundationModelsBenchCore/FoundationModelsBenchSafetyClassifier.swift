@@ -63,6 +63,7 @@ public enum FoundationModelsBenchSafetyClassifier {
     }
 
     public static func outcome(for error: any Swift.Error) -> FoundationModelsBenchSafetyOutcome? {
+        guard !(error is FoundationModelsBenchExecutionEvidenceError) else { return nil }
         if let projection = FoundationModelErrorProjection.project(error), projection.category != .unknown {
             return switch projection.category {
             case .guardrailViolation: .guardrailViolation

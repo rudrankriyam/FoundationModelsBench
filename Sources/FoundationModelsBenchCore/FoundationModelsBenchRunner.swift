@@ -808,7 +808,7 @@ private func detailedMessage(for error: any Swift.Error) -> String {
         "\(error.localizedDescription) [\(reflected); domain=\(nsError.domain) code=\(nsError.code)\(userInfo)]"
 }
 
-private struct FoundationModelsBenchExecutionEvidenceError: Swift.Error, LocalizedError, Sendable {
+struct FoundationModelsBenchExecutionEvidenceError: Swift.Error, LocalizedError, Sendable {
     let kind: String
     let message: String
     let toolCalls: [FoundationModelsBenchToolCall]
