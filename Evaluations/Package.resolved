@@ -1,13 +1,13 @@
 {
-  "originHash" : "9a300aa628b47c404c2c6de0df6f2c8c1854a722b9f86691790324a9b5943707",
+  "originHash" : "68e18a3d9c4a1ded7efb65d71b3e2844b07f1abe68c3e3345fabe346335d2eb4",
   "pins" : [
     {
       "identity" : "foundationmodelskit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/rryam/FoundationModelsKit",
       "state" : {
-        "revision" : "65834b11d6da41e4a2f51003eba930b211d6f031",
-        "version" : "3.0.1"
+        "revision" : "d6d9930960d2e85f59ac519736a2fa3730dc221c",
+        "version" : "4.1.0"
       }
     }
   ],
