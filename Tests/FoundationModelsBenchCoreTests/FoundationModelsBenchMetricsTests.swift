@@ -13,8 +13,8 @@ struct FoundationModelsBenchMetricsTests {
     @Test
     func contextWorkloadScalesWithTheModelAndMovesTheKey() throws {
         let catalog = FoundationModelsBenchScenarioCatalog.self
-        let small = catalog.contextLimitScenario(contextSize: 4096, tokensPerRecord: 20)
-        let large = catalog.contextLimitScenario(contextSize: 32768, tokensPerRecord: 20)
+        let small = catalog.contextLimitScenario(contextSize: 4096)
+        let large = catalog.contextLimitScenario(contextSize: 32768)
 
         #expect(small.samples.map(\.id) == catalog.contextLimit.samples.map(\.id))
         #expect(small.samples.count == 6)

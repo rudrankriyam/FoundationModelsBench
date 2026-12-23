@@ -115,16 +115,6 @@ struct FoundationModelsBenchSessionBundle: Sendable {
     let session: LanguageModelSession
     let recorder: FoundationModelsBenchToolRecorder
     let mockWorld: FoundationModelsBenchMockPersonalOrganizerWorld?
-    let initialTranscript: Transcript
-
-    /// Keeps the session warm without letting one trial read the answers of another.
-    func removeEarlierTurns() {
-        #if compiler(>=6.4)
-            if #available(macOS 27.0, iOS 27.0, visionOS 27.0, *) {
-                session.transcript = initialTranscript
-            }
-        #endif
-    }
 }
 
 struct FoundationModelsBenchToolRuntime: Sendable {
