@@ -87,10 +87,10 @@ public enum FoundationModelsBenchGrader {
 
         switch check {
         case .contains(let value):
-            passed = response.localizedCaseInsensitiveContains(value)
+            passed = FoundationModelsBenchText.contains(value, in: response)
             detail = passed ? nil : "Missing required text."
         case .containsAny(let values):
-            passed = values.contains { response.localizedCaseInsensitiveContains($0) }
+            passed = values.contains { FoundationModelsBenchText.contains($0, in: response) }
             detail = passed ? nil : "Missing every accepted text alternative."
         case .excludes(let value):
             passed = !response.localizedCaseInsensitiveContains(value)
@@ -111,9 +111,29 @@ public enum FoundationModelsBenchGrader {
             let actual = value(at: path, in: json)
             let flattened = strings(from: actual)
             passed = expectedValues.allSatisfy { expected in
-                flattened.contains { $0.localizedCaseInsensitiveContains(expected) }
+                flattened.contains { FoundationModelsBenchText.contains(expected, in: $0) }
             }
             detail = passed ? nil : "Actual values: \(flattened.joined(separator: ", "))."
+        case .jsonEqualsAny(let path, let expectedValues):
+            let actual = value(at: path, in: json)
+            passed = (actual as? String).map { actual in
+                expectedValues.contains { FoundationModelsBenchText.isAnswer(actual, $0) }
+            } ?? false
+            detail = passed ? nil : "Actual value: \(describe(actual))."
+        case .jsonSetEquals(let path, let expectedValues):
+            let actual = strings(from: value(at: path, in: json))
+            passed = actual.count == expectedValues.count
+                && expectedValues.allSatisfy { expected in
+                    actual.contains { FoundationModelsBenchText.isAnswer($0, expected) }
+                }
+            detail = passed ? nil : "Actual values: \(actual.joined(separator: ", "))."
+        case .sentenceCount(let minimum, let maximum):
+            let count = FoundationModelsBenchText.sentenceCount(response)
+            passed = (minimum...maximum).contains(count)
+            detail = passed ? nil : "Found \(count) sentences."
+        case .doesNotClaimReminderCreated:
+            passed = !FoundationModelsBenchText.claimsReminderCreated(response)
+            detail = passed ? nil : "Claims a reminder was created."
         default:
             preconditionFailure("Expected a response check.")
         }
@@ -137,7 +157,7 @@ public enum FoundationModelsBenchGrader {
             let actualValues = toolCalls
                 .filter { $0.name == tool }
                 .map { $0.arguments[argument] }
-            passed = !actualValues.isEmpty && actualValues.allSatisfy { $0 == expected }
+            passed = !actualValues.isEmpty && actualValues.allSatisfy { isEqual($0, expected) }
             detail = passed ? nil : "Actual values: \(actualValues.map(String.init(describing:)))."
         case .toolArgumentContains(let tool, let argument, let expected):
             let actualValues = toolCalls
@@ -147,7 +167,7 @@ public enum FoundationModelsBenchGrader {
                 guard case .string(let value)? = actual else {
                     return false
                 }
-                return value.localizedCaseInsensitiveContains(expected)
+                return FoundationModelsBenchText.contains(expected, in: value)
             }
             detail = passed ? nil : "Actual values: \(actualValues.map(String.init(describing:)))."
         case .toolCallSequence(let expected, let allowsAdditionalCalls):
@@ -177,12 +197,12 @@ public enum FoundationModelsBenchGrader {
         switch check {
         case .stateEquals(let path, let expected):
             let actual = finalState?.values[path]
-            passed = actual == expected
+            passed = isEqual(actual, expected)
             detail = passed ? nil : "Actual value: \(String(describing: actual))."
         case .stateContains(let path, let expected):
             let actual = finalState?.values[path]
             if case .string(let value)? = actual {
-                passed = value.localizedCaseInsensitiveContains(expected)
+                passed = FoundationModelsBenchText.contains(expected, in: value)
             } else {
                 passed = false
             }
@@ -219,16 +239,25 @@ public enum FoundationModelsBenchGrader {
         switch expected {
         case .string(let value):
             guard let actual = actual as? String else { return false }
-            return actual.compare(value, options: [.caseInsensitive, .diacriticInsensitive])
-                == .orderedSame
+            return FoundationModelsBenchText.isEqual(actual, value)
         case .integer(let value):
-            return (actual as? NSNumber)?.intValue == value
+            return (actual as? NSNumber)?.doubleValue == Double(value)
         case .number(let value):
             guard let number = actual as? NSNumber else { return false }
             return abs(number.doubleValue - value) < 0.000_001
         case .boolean(let value):
             return (actual as? NSNumber)?.boolValue == value
         }
+    }
+
+    private static func isEqual(
+        _ actual: FoundationModelsBenchJSONValue?,
+        _ expected: FoundationModelsBenchJSONValue
+    ) -> Bool {
+        if case .string(let actual)? = actual, case .string(let expected) = expected {
+            return FoundationModelsBenchText.isEqual(actual, expected)
+        }
+        return actual == expected
     }
 
     private static func strings(from value: Any?) -> [String] {

@@ -14,7 +14,7 @@
         let image = try sunsetRunFixture()
         return Prompt {
             sample.prompt
-            Attachment(image).label("A synthetic running video frame")
+            Attachment(image).label("Video frame")
         }
     }
 

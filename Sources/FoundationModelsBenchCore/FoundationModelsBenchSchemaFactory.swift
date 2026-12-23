@@ -41,7 +41,8 @@ public enum FoundationModelsBenchSchemaFactory {
             try object(
                 named: "GroundedAnswer",
                 properties: [
-                    property("answer", "Exact concise answer", type: String.self),
+                    property("firstAnswer", "Answer to the first part of the question", type: String.self),
+                    property("secondAnswer", "Answer to the second part of the question", type: String.self),
                     stringArrayProperty(
                         "citations", "Supporting document IDs", minimum: 1, maximum: 3)
                 ]
