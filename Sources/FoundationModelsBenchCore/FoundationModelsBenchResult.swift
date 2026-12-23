@@ -213,6 +213,9 @@ public struct FoundationModelsBenchRunResult: Codable, Sendable {
     public let sampleLimit: Int?
     public let sessionMode: FoundationModelsBenchSessionMode
     public let reasoningLevel: FoundationModelsBenchReasoningLevel
+    /// The on-device model has no reasoning levels, so a requested level changes nothing there.
+    /// Missing in reports recorded before this was tracked.
+    public let reasoningIgnored: Bool?
     public let fallbackMode: FoundationModelsBenchFallbackMode
     public let connectivity: FoundationModelsBenchConnectivity
     public let randomizedOrder: Bool
@@ -260,6 +263,7 @@ public struct FoundationModelsBenchRunResult: Codable, Sendable {
         self.sampleLimit = sampleLimit
         self.sessionMode = sessionMode
         self.reasoningLevel = reasoningLevel
+        self.reasoningIgnored = model == .onDevice && reasoningLevel != .none
         self.fallbackMode = fallbackMode
         self.connectivity = connectivity
         self.randomizedOrder = randomizedOrder

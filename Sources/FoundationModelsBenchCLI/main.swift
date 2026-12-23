@@ -74,7 +74,10 @@ struct FoundationModelsBenchCLI {
                 ? "all" : options.sampleLimit.map(String.init) ?? "suite default")
         print("Samples: \(samples)")
         print("Session: \(options.sessionMode.displayName)")
-        print("Reasoning: \(options.reasoningLevel.displayName)")
+        let reasoningIgnored = options.model == .onDevice && options.reasoningLevel != .none
+        print(
+            "Reasoning: \(options.reasoningLevel.displayName)"
+                + (reasoningIgnored ? " (ignored: not supported on-device)" : ""))
         print("Fallback: \(options.fallbackMode.displayName)")
         print("Connectivity: \(options.connectivity.displayName)")
         print("Randomized: \(options.randomizeOrder ? "yes" : "no") (seed \(options.randomSeed))")
