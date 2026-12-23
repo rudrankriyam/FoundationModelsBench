@@ -130,7 +130,7 @@ public enum FoundationModelsBenchSessionMode: String, CaseIterable, Codable, Ide
         case .cold:
             "Cold session"
         case .warm:
-            "Warm reused session"
+            "Warm: new session after prewarm()"
         }
     }
 }
