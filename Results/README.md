@@ -40,7 +40,9 @@ Files:
 
 All successful on-device trials use Apple's system tokenizer. Decode throughput
 excludes every token already present in the first cumulative stream snapshot.
-This is a single-device baseline, not an OS 26 versus OS 27 conclusion.
+This is a single-device baseline, not an OS 26 versus OS 27 conclusion. It used one warmup
+and five repetitions, below the five and twenty now required for a published result. The 25
+passes are five prompts run five times.
 
 This baseline was captured before commit `72b930a`, which expanded FoundationModelsBench to ten
 practical workloads and 25 samples per workload. Preserve these files as historical

@@ -163,7 +163,7 @@ already present in that snapshot rather than assuming it contains one token.
   SwiftPM executable cannot inherit the managed PCC entitlement.
 - **iPhone and iPad:** run `FoundationModelsBenchDeviceRunner` on a physical Apple Intelligence
   device. iOS requires a signed application container; the runner hosts the same
-  shared benchmark core and exports the same result schema.
+  shared benchmark core. It currently copies the Markdown report only, not JSON.
 - **Simulator:** use only for compilation, interface, and workflow validation.
   Simulator output must never be reported as device benchmark evidence.
 
@@ -183,15 +183,15 @@ For publishable comparisons:
 9. Report all execution failures.
 10. Keep cold-session and warm-session results separate.
 11. Compare median and p90, not the single fastest run.
-12. Run the full 25-sample corpus for a publishable quality comparison.
+12. Run every sample for a publishable quality comparison, and report how many distinct
+    tasks it covers.
 
 For public reports, set `FOUNDATION_MODELS_BENCH_DEVICE_NAME` to a generic label such as
 `MacBook Pro M5`. FoundationModelsBench never needs the machine hostname.
 
 The quick suite defaults to one sample per workload so iteration remains practical.
 Use `--all-samples` to run its complete per-workload corpus without assuming a fixed
-sample count. The full suite runs all 25 samples per workload unless `--samples`
-limits it. One repetition is acceptable for exploratory development but must not be
+sample count. The full suite runs every sample unless `--samples` limits it. One repetition is acceptable for exploratory development but must not be
 presented as a stable device ranking.
 
 ## OS Comparisons
@@ -247,6 +247,11 @@ enabled, service availability, and Apple’s managed entitlement.
 - Each workload has five semantic cases expressed through five prompt phrasings; this
   is useful for regression testing but not statistically representative of every app.
 - PCC and pre-26.4 token counts are estimated without Instruments.
+- Greedy decoding makes repetitions near-copies, so they add timing evidence, not quality
+  evidence.
+- Reports do not include confidence intervals.
+- A response that reaches its token limit can end early without an error, so a truncated
+  answer is graded as it stands.
 - Energy use is not yet sampled directly.
 - Peak memory is the highest process resident-memory sample observed at request start,
   stream updates, and request end, not a continuous system-wide peak.

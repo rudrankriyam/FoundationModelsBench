@@ -5,8 +5,7 @@ Guidance for agents working in FoundationModelsBench.
 ## Product
 
 Foundation Models Bench is an open evaluation suite for Apple's Foundation Models
-ecosystem. It focuses on on-device Apple Intelligence models, Private Cloud Compute,
-and compatible provider adapters.
+ecosystem. It focuses on on-device Apple Intelligence models and Private Cloud Compute.
 
 The repository should feel like an industry benchmark: reproducible, auditable,
 conservative in its claims, and careful about what counts as publishable evidence.

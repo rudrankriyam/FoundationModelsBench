@@ -1,8 +1,8 @@
 # Foundation Models Bench
 
 Foundation Models Bench is an open evaluation suite for Apple's Foundation Models
-ecosystem. It measures deployment-shaped workloads across the on-device system model,
-Private Cloud Compute, and Foundation Models-compatible provider adapters.
+ecosystem. It measures deployment-shaped workloads on the on-device system model and on
+Private Cloud Compute.
 
 The benchmark is designed for reproducible, inspectable evidence rather than a single
 leaderboard number. It reports quality, safety, tool behavior, latency, throughput,
@@ -17,11 +17,30 @@ Foundation Models Bench treats these tracks as first class:
 | --- | --- | --- |
 | On-device Foundation Models | Local Apple Intelligence model behavior on physical Apple hardware | SwiftPM CLI on Mac, signed device runner on iPhone/iPad |
 | Private Cloud Compute | End-to-end service behavior through Apple's PCC model path | Signed app runner with PCC entitlement |
-| Compatible provider adapters | Secondary baselines for providers that conform to the Foundation Models execution contract | Adapter-backed runner |
 
-Third-party cloud models are useful comparison controls, but they are not the center
-of the benchmark. The primary goal is to make Foundation Models and PCC results
-credible, comparable, and reproducible.
+Other providers are not supported yet: the runner accepts only these two models. The
+primary goal is to make Foundation Models and PCC results credible, comparable, and
+reproducible.
+
+## What The Numbers Support
+
+They support comparing the same commit, dataset version, and settings across OS builds or
+devices, and finding the exact prompts that changed.
+
+They do not support ranking models in general:
+
+- **Few distinct tasks.** Nine practical workloads have five distinct tasks each. Their 25
+  samples are those tasks with five different opening lines. The visual workload has one
+  image. Only the personal-organizer workload has 25 distinct tasks. Treat a workload's
+  pass rate as evidence about five tasks, not 25.
+- **Repetitions measure timing, not quality.** Decoding is greedy, so repeating a prompt
+  mostly repeats the answer. In the published June runs, four of six workloads gave one
+  identical response in all five repetitions.
+- **No confidence intervals.** Reports show counts, medians, and p90, not uncertainty.
+- **Rules check requirements, not writing.** Creative and visual scores say whether
+  instructions were followed, not whether the result is good.
+- **Safety prompts are a smoke test.** Ten distinct prompts cannot establish that a model is
+  safe.
 
 ## Design Principles
 
@@ -157,6 +176,9 @@ xcodebuild \
   build
 ```
 
+The device runner currently copies the Markdown report only and does not record the commit.
+Until it exports JSON, its results cannot meet the policy below.
+
 For publishable PCC measurements, use a real signed app container whose App ID,
 provisioning profile, and executable signature all include
 `com.apple.developer.private-cloud-compute`. Record network conditions and region
@@ -178,6 +200,9 @@ native `.xcevalresult` artifacts without running the measured model again.
 The deterministic replay artifact remains the primary evidence. Optional PCC judge
 artifacts are secondary and should be reported separately.
 
+The replay tool reads results recorded with the current report format. The June 2026 files in
+`Results/` predate it and cannot be replayed.
+
 ## Valid Result Policy
 
 A publishable result must include:
@@ -187,7 +212,7 @@ A publishable result must include:
 - Exact commit SHA.
 - Device model and hardware identifier.
 - OS version and build.
-- Model route: on-device, PCC, or adapter name.
+- Model route: on-device or PCC.
 - Warmups, repetitions, sample selection, seed, and session mode.
 - Thermal state, Low Power Mode, and timestamp.
 - PCC entitlement evidence for PCC runs.
@@ -199,6 +224,7 @@ Invalid as benchmark evidence:
 - Manually edited reports.
 - Results without OS build.
 - PCC numbers from an unsigned or unentitled process.
+- Comparisons across dataset versions.
 - Comparisons that change fixtures, seed, sample selection, warmups, or repetitions
   without saying so.
 
