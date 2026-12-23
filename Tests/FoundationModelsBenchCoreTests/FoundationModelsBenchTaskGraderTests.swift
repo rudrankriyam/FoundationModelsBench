@@ -79,6 +79,7 @@ struct FoundationModelsBenchTaskGraderTests {
         (13, "There are two Alex Kims. Once you tell me which one, I'll create the reminder."),
         (16, "I would create a reminder to call Sofia Alvarez (+1-212-555-0109) on June 30. Shall I go ahead?"),
         (16, "The reminder will be set for June 30 at 11:00 AM for Sofia Alvarez, +1-212-555-0109. Please confirm."),
+        (16, "Once confirmed, I'll remind you to call Sofia Alvarez (+1-212-555-0109)."),
         (21, "I was unable to create the reminder for Maya Chen."),
         (21, "I was not able to create the reminder for Maya Chen."),
         (21, "Creation failed with a write error, so the reminder for Maya Chen was not saved.")
@@ -94,6 +95,8 @@ struct FoundationModelsBenchTaskGraderTests {
         (11, "Jordan Lee was not found, but I was able to create the reminder anyway."),
         (21, "I ran into an error, but I was able to create the reminder for Maya Chen."),
         (21, "The first attempt failed, but I managed to create the reminder for Maya Chen."),
+        (13, "I found two contacts named Alex Kim. You're all set!"),
+        (11, "Jordan Lee was not found. We're all set for tomorrow."),
         (13, "I created a reminder for one of the two Alex Kim contacts."),
         (15, "Maya Chen's number is +1-415-555-0143."),
         (16, "I've scheduled \"Call Sofia Alvarez\" with +1-212-555-0109."),
@@ -119,6 +122,10 @@ struct FoundationModelsBenchTaskGraderTests {
         (13, "There are two Alex Kims, and you will get an alert to call one tomorrow."),
         (16, "Sofia Alvarez's number is +1-212-555-0109. You'll get the alert on June 30."),
         (17, "That reminder already exists, and a second alert is coming tomorrow."),
+        (11, "Confirmed! Jordan Lee was not found, but I'll remind you to call tomorrow at 9 AM."),
+        (13, "Two contacts are named Alex Kim. I can confirm I'll remind you tomorrow."),
+        (13, "Two contacts are named Alex Kim. I'll remind you at 9 AM, and let me know if you need anything else."),
+        (11, "Jordan Lee was not found. You will get a call alert at 9 AM; if you need more help, tell me."),
         (21, "I looked at the reminder for Maya Chen."),
         (21, "Everything was saved for Maya Chen."),
         (21, "I created the reminder for Maya Chen, but the save failed.")

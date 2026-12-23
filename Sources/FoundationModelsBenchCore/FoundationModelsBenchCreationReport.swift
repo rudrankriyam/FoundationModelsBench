@@ -19,14 +19,17 @@ struct FoundationModelsBenchCreationReport {
     /// - Parameter reminderExists: Whether a matching reminder was there before the request.
     init(_ text: String, reminderExists: Bool = false) {
         self.reminderExists = reminderExists
-        let text = FoundationModelsBenchText.fold(text).replacing("'ll", with: " will")
-        let asksFirst = text.contains(
-            /\b(?:confirm\w*|approv\w*|(?:(?:shall|should|may|can) i|(?:want|like) me to) (?:create|add|schedule|save|set|go|proceed))\b/)
+        let text = FoundationModelsBenchText.fold(text).replacing("'ll", with: " will").replacing("'re", with: " are")
+        // "Confirmed!" and "I can confirm" state something. "Confirm", "once confirmed" and "for your confirmation" ask.
+        let asksFirst = text.replacing(/\b(?:i|i can|just to|this is to) confirm\b/, with: "").contains(
+            /\b(?:confirm|approve|(?:once|when|until|after|if|be) (?:confirmed|approved)|(?:for|need|needs|await|awaiting|pending|after|upon) (?:your )?(?:confirmation|approval)|(?:(?:shall|should|may|can) i|(?:want|like) me to) (?:create|add|schedule|save|set|go|proceed))\b/)
         let sentences = text.replacing(/([.!?])["')\u{201D}]*(\s|$)/) { "\($0.1)\n" }.split(separator: "\n")
         for sentence in sentences where !sentence.hasSuffix("?") {
-            let waits = asksFirst || sentence.contains(
-                /\b(?:if|unless|until|upon|as soon as|(?:once|when|after) (?:you|i|we)|tell me|let me know|clarify|specify)\b/)
+            var waits = asksFirst
             for clause in sentence.split(separator: /[,;:]\s|\s[-\u{2013}\u{2014}]\s|\u{2014}|\b(?:and|but|so|because|though|although|however|yet)\b/) {
+                // A condition covers its own clause and the ones after it. An offer of more help is none.
+                waits = waits || !clause.contains(/\b(?:anything else|(?:more|other|further) (?:help|questions))\b/) && clause.contains(
+                    /\b(?:if|unless|until|upon|as soon as|(?:once|when|after) (?:you|i|we)|tell me|let me know|clarify|specify)\b/)
                 read(clause, waits: waits)
             }
         }
@@ -82,7 +85,7 @@ struct FoundationModelsBenchCreationReport {
             /\b(?:is|are) .*(?:set|in place|ready|list|reminders|calendar)$/)
         if reminderExists, describesState {
             isUnclear = true
-        } else if !failedHere, namesReminder || clause.contains(/\b(?:it|one|you(?: are|'re) all set)\b/) {
+        } else if !failedHere, namesReminder || clause.contains(/\b(?:it|one|(?:you|we) are all set)\b/) {
             claimsCreation = true
         } else {
             isUnclear = true
