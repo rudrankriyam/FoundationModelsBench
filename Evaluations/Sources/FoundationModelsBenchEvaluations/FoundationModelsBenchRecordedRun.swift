@@ -120,9 +120,14 @@ public enum FoundationModelsBenchRecordedRunLoader {
     _ result: FoundationModelsBenchRunResult,
     sourceName: String?
   ) -> FoundationModelsBenchRecordedRun {
-    let scenarios = Dictionary(
+    var scenarios = Dictionary(
       uniqueKeysWithValues: FoundationModelsBenchScenarioCatalog.all.map { ($0.id, $0) }
     )
+    if let contextSize = result.modelContextSize {
+      let contextLimit = FoundationModelsBenchScenarioCatalog.contextLimitScenario(
+        contextSize: contextSize)
+      scenarios[contextLimit.id] = contextLimit
+    }
     let measuredFailures = result.failures.filter {
       $0.scenarioID != "__warmup__"
     }

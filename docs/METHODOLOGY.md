@@ -181,7 +181,9 @@ For publishable comparisons:
 7. Stop and cool the device if the thermal state reaches serious or critical.
 8. Keep input fixtures, generation options, and FoundationModelsBench commit identical.
 9. Report all execution failures.
-10. Keep cold-session and warm-session results separate.
+10. Keep cold-session and warm-session results separate. Both use a new session for every
+    trial, so no trial can read another trial's answer. A warm trial calls `prewarm()`
+    first, outside the timed part. Check the cached input tokens to see whether it took effect.
 11. Compare median and p90, not the single fastest run.
 12. Run the full 25-sample corpus for a publishable quality comparison.
 
