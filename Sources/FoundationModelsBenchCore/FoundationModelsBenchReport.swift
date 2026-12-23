@@ -25,6 +25,7 @@ public struct FoundationModelsBenchReport: Sendable {
             "# Foundation Models Bench",
             "",
             "- Suite: \(result.suite.displayName)",
+            "- Dataset: \(result.datasetVersion ?? "unversioned")",
             "- Model: \(result.model.displayName)",
             "- Warmups: \(result.warmupCount)",
             "- Repetitions: \(result.repetitions)",

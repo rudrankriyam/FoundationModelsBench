@@ -9,6 +9,7 @@ struct RecordedRunInfo {
   let startedAt: Date
   let endedAt: Date
   let schema: String
+  let datasetVersion: String?
 
   func dictionary(
     environment: EnvironmentInfo?,
@@ -24,6 +25,7 @@ struct RecordedRunInfo {
       "FoundationModelsBench Source Schema": schema,
       "Evaluation Mode": "Recorded replay; no second model inference"
     ]
+    info["FoundationModelsBench Dataset"] = datasetVersion ?? "unversioned"
     if let sourceName {
       info["FoundationModelsBench Source File"] = sourceName
     }

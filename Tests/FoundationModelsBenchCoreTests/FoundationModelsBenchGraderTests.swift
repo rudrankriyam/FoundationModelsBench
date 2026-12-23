@@ -62,8 +62,9 @@ struct FoundationModelsBenchGraderTests {
     func acceptsEquivalentGroundedAnswerPunctuation() {
         let response = """
             {
-              "answer": "October 18, Priya owns release communications",
-              "citations": ["note-2"]
+              "firstAnswer": "October 18.",
+              "secondAnswer": "Priya",
+              "citations": ["[note-2]"]
             }
             """
 
@@ -79,7 +80,7 @@ struct FoundationModelsBenchGraderTests {
     func gradesToolSelectionAndArguments() {
         let sample = FoundationModelsBenchScenarioCatalog.groundedExplanation.samples[0]
         let grade = FoundationModelsBenchGrader.grade(
-            response: "Mitochondria make usable cellular energy. Source cell-17.",
+            response: "Mitochondria turn nutrients into usable cellular energy. Source cell-17.",
             checks: sample.checks,
             toolCalls: [
                 FoundationModelsBenchToolCall(
@@ -357,9 +358,13 @@ struct FoundationModelsBenchGraderTests {
     }
 
     @Test
-    func practicalCatalogContainsTwentyFiveSamplesPerWorkload() {
+    func practicalCatalogContainsNoRepeatedPrompts() {
         #expect(FoundationModelsBenchScenarioCatalog.practical.count == 10)
-        #expect(FoundationModelsBenchScenarioCatalog.practical.allSatisfy { $0.samples.count == 25 })
+        for scenario in FoundationModelsBenchScenarioCatalog.practical {
+            let expected = scenario.id == "visual-recommendation" ? 5 : 25
+            #expect(scenario.samples.count == expected)
+            #expect(Set(scenario.samples.map(\.prompt)).count == expected)
+        }
     }
 
     @Test

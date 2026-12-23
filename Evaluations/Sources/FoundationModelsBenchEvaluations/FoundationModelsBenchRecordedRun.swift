@@ -144,7 +144,8 @@ public enum FoundationModelsBenchRecordedRunLoader {
         repetitions: result.repetitions,
         startedAt: result.startedAt,
         endedAt: result.endedAt,
-        schema: "current"
+        schema: "current",
+        datasetVersion: result.datasetVersion
       ).dictionary(
         environment: EnvironmentInfo(result.environment),
         sourceName: sourceName
