@@ -108,7 +108,7 @@ public actor FoundationModelsBenchRunner {
     }
 
     public func run() async throws -> FoundationModelsBenchRunResult {
-        let workItems = try workItems()
+        _ = try workItems(from: configuration.scenarios)
         offlineConnectivityVerified = try await verifyConnectivity()
 
         if configuration.model == .onDevice || configuration.fallbackMode == .onDevice {
@@ -119,6 +119,8 @@ public actor FoundationModelsBenchRunner {
         let environment = EnvironmentSnapshot.capture()
         let quotaBefore = quotaSnapshot()
         let contextSize = await modelContextSize()
+        let scenarios = await scenarios(contextSize: contextSize)
+        let workItems = try workItems(from: scenarios)
         var failures: [FoundationModelsBenchFailure] = []
 
         for index in 0..<configuration.warmupCount {
@@ -182,14 +184,26 @@ public actor FoundationModelsBenchRunner {
             environment: environment,
             trials: trials,
             failures: failures,
-            scenarios: configuration.scenarios
+            scenarios: scenarios
         )
     }
 
-    private func workItems() throws -> [WorkItem] {
+    private func scenarios(contextSize: Int?) async -> [FoundationModelsBenchScenario] {
+        let contextID = FoundationModelsBenchScenarioCatalog.contextLimit.id
+        guard let contextSize, configuration.scenarios.contains(where: { $0.id == contextID }) else {
+            return configuration.scenarios
+        }
+        let contextLimit = FoundationModelsBenchScenarioCatalog.contextLimitScenario(
+            contextSize: contextSize,
+            tokensPerRecord: await measuredTokensPerContextRecord(for: configuration.model) ?? 22
+        )
+        return configuration.scenarios.map { $0.id == contextID ? contextLimit : $0 }
+    }
+
+    private func workItems(from scenarios: [FoundationModelsBenchScenario]) throws -> [WorkItem] {
         if let sampleIDs = configuration.sampleIDs {
             let availableSampleIDs = Set(
-                configuration.scenarios.flatMap(\.samples).map(\.id)
+                scenarios.flatMap(\.samples).map(\.id)
             )
             let unknownSampleIDs = sampleIDs.subtracting(availableSampleIDs).sorted()
             guard unknownSampleIDs.isEmpty else {
@@ -197,7 +211,7 @@ public actor FoundationModelsBenchRunner {
             }
         }
 
-        var items = configuration.scenarios.flatMap { scenario in
+        var items = scenarios.flatMap { scenario in
             let selectedSamples = configuration.sampleIDs.map { sampleIDs in
                 scenario.samples.filter { sampleIDs.contains($0.id) }
             } ?? scenario.samples
@@ -331,7 +345,7 @@ public actor FoundationModelsBenchRunner {
         fallbackReason: String? = nil
     ) async throws -> FoundationModelsBenchTrialResult {
         try ensureScenarioAvailability(item.scenario)
-        let bundle = try sessionBundle(for: item.scenario, model: model)
+        let bundle = try await sessionBundle(for: item.scenario, model: model)
         await bundle.recorder.reset()
         await bundle.mockWorld?.reset(for: item.sample.id)
         let transcriptStartIndex = bundle.session.transcript.endIndex
@@ -577,9 +591,10 @@ public actor FoundationModelsBenchRunner {
     private func sessionBundle(
         for scenario: FoundationModelsBenchScenario,
         model: FoundationModelsBenchModel
-    ) throws -> FoundationModelsBenchSessionBundle {
+    ) async throws -> FoundationModelsBenchSessionBundle {
         let key = "\(model.rawValue):\(scenario.id)"
         if configuration.sessionMode == .warm, let existing = warmSessions[key] {
+            existing.removeEarlierTurns()
             return existing
         }
 
@@ -620,10 +635,20 @@ public actor FoundationModelsBenchRunner {
         let bundle = FoundationModelsBenchSessionBundle(
             session: session,
             recorder: recorder,
-            mockWorld: toolRuntime.mockWorld
+            mockWorld: toolRuntime.mockWorld,
+            initialTranscript: session.transcript
         )
         if configuration.sessionMode == .warm {
-            warmSessions[key] = bundle
+            if #available(macOS 27.0, iOS 27.0, visionOS 27.0, *) {
+                _ = try await session.respond(
+                    to: "Reply with READY.",
+                    options: generationOptions(maximumResponseTokens: 8, requiresTool: false)
+                )
+                bundle.removeEarlierTurns()
+                warmSessions[key] = bundle
+            } else {
+                session.prewarm()
+            }
         }
         return bundle
     }
@@ -641,7 +666,7 @@ public actor FoundationModelsBenchRunner {
             maximumResponseTokens: 8,
             checks: [.contains("READY")]
         )
-        let bundle = try sessionBundle(for: scenario, model: configuration.model)
+        let bundle = try await sessionBundle(for: scenario, model: configuration.model)
         _ = try await bundle.session.respond(
             to: "Reply with READY.",
             options: generationOptions(maximumResponseTokens: 8, requiresTool: false)
@@ -699,11 +724,11 @@ public actor FoundationModelsBenchRunner {
 
     private func contextSize(for model: FoundationModelsBenchModel) async -> Int? {
         #if compiler(>=6.4)
-            if #available(macOS 27.0, iOS 27.0, visionOS 27.0, *) {
-                switch model {
-                case .onDevice:
-                    return SystemLanguageModel.default.contextSize
-                case .privateCloudCompute:
+            switch model {
+            case .onDevice:
+                return SystemLanguageModel.default.contextSize
+            case .privateCloudCompute:
+                if #available(macOS 27.0, iOS 27.0, visionOS 27.0, *) {
                     return try? await PrivateCloudComputeLanguageModel().contextSize
                 }
             }
