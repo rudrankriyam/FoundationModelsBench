@@ -92,14 +92,12 @@ provisioned FoundationModelsBench app is publishable PCC evidence.
 ## June 20, 2026 Signed-Runner Validation
 
 The signed macOS runner on the same Mac successfully executed the agentic
-`personal-organizer-001` PCC smoke test with fallback disabled. A separate local
-one-repetition run covered all 25 personal-organizer samples: all 235 deterministic
-tool, argument, response, and final-state checks passed, with zero execution failures
-and zero fallback trials. PCC quota was below-limit before and after.
+`personal-organizer-001` PCC smoke test with fallback disabled. This shows that the signed
+Mac path works and explains the earlier authorization failure.
 
-This proves the signed Mac execution path and explains the earlier authorization
-failure. It is not a publishable performance baseline: it used zero warmups, one
-measured repetition per sample, and an uncommitted development build.
+A local one-repetition run of all 25 samples was also made that day. No report from it was
+kept in this repository, and it used an uncommitted build, so it supports no quality or
+performance claim.
 
 ## Benchmarking Rules
 
