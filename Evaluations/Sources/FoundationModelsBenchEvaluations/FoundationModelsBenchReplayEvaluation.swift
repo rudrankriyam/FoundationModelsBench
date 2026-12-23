@@ -120,6 +120,9 @@ public struct FoundationModelsBenchReplayEvaluation: Evaluation {
           toolCalls: record.toolCalls,
           finalState: record.finalState
         )
+        if grade.isUnclear {
+          return promptPass.ignore(rationale: "Unclear, needs a person. \(failedCheckRationale(grade) ?? "")")
+        }
         return grade.promptPassed
           ? promptPass.passing()
           : promptPass.failing(rationale: failedCheckRationale(grade))

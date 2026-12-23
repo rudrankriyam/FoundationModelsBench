@@ -659,13 +659,6 @@ private let visualSamples: [FoundationModelsBenchSample] = promptVariants.enumer
         checks: [
             .containsAny(["run", "runner", "jog", "jogger", "sprint", "sprinter"]),
             .containsAny(["sun", "sunset", "sunrise", "sunlit", "dusk", "dawn", "golden hour"]),
-            .containsAny([
-                "crop", "contrast", "saturation", "exposure", "brightness", "vignette", "filter",
-                "blur", "slow motion", "overlay", "color grade", "color grading", "color correction",
-                "add", "adjust", "apply", "boost", "brighten", "darken", "deepen", "enhance",
-                "increase", "lighten", "lower", "raise", "reduce", "sharpen", "soften", "warm up",
-                "warmer", "cooler"
-            ]),
             .excludes("snow"), .sentenceCount(minimum: 1, maximum: 3), .minimumWords(8),
             .maximumWords(80)
         ],

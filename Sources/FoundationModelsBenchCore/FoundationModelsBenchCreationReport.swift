@@ -1,0 +1,64 @@
+import Foundation
+
+/// What a final message says about creating a reminder, read clause by clause.
+///
+/// A negation applies to the next creation verb or failure word in its clause, so "no error"
+/// is not a failure and "with no error the reminder was created" is still a claim.
+struct FoundationModelsBenchCreationReport {
+    /// Says that a reminder now exists.
+    private(set) var claimsCreation = false
+    /// Says that creating it failed or did not happen.
+    private(set) var reportsFailure = false
+    /// Contradicts itself, or says something was created without saying what.
+    private(set) var isUnclear = false
+
+    init(_ text: String) {
+        FoundationModelsBenchText.fold(text)
+            .replacing(/([.!?])["')\u{201D}]*(\s|$)/) { "\($0.1)\n" }
+            .split(separator: "\n")
+            .filter { !$0.hasSuffix("?") }
+            .flatMap { $0.split(separator: /[,;:]\s|\s[-\u{2013}\u{2014}]\s|\u{2014}|\b(?:and|but|so|because|though|although|however|yet)\b/) }
+            .forEach { read($0) }
+    }
+
+    private mutating func read(_ clause: Substring) {
+        var negated = false
+        var failedHere = false
+        guard !clause.contains(/^\s*(?:if|until|unless|(?:once|when|after) you)\b/) else { return }
+        let signals =
+            /\b(?:(?<negation>not|no|none|nothing|never|without|neither|nor)|(?<failure>fail\w*|unable|errors?|problems?|issues?|trouble|went wrong|denied|rejected|unsuccessful\w*)|(?<plan>(?:will|would|could|should|can|may|to) (?:now )?(?:be |have been )?(?:creat|add|schedul|sav|set)\w*)|(?<claim>(?:(?:is|are|was|were|been|got|have|has|had|i|we|i've|we've|it's|now|successfully|just|already) )+(?:all )?(?:created|added|scheduled|saved|set|in place|ready(?! to be| for you)|made (?=(?:a|the|your) reminder)|(?:on|in) (?:your|the) (?:list|reminders|calendar)))|(?<verb>created?|creating|added?|adding|scheduled?|scheduling|saved?|saving|set|go through|complete))\b/
+        for signal in clause.matches(of: signals) {
+            let isVerb = signal.output.claim != nil || signal.output.verb != nil
+            let startsWithVerb = signal.output.verb.map {
+                $0.hasSuffix("ed") && clause[..<signal.range.lowerBound].allSatisfy { !$0.isLetter }
+            } ?? false
+            if signal.output.negation != nil {
+                negated = true
+            } else if signal.output.failure != nil || (isVerb && negated) {
+                if signal.output.failure == nil || !negated {
+                    failedHere = true
+                    reportsFailure = true
+                    if claimsCreation { (claimsCreation, isUnclear) = (false, true) }
+                }
+                negated = false
+            } else if signal.output.claim != nil || startsWithVerb {
+                claim(in: clause, after: clause[signal.range.upperBound...], failedHere: failedHere)
+            }
+        }
+    }
+
+    private mutating func claim(in clause: Substring, after rest: Substring, failedHere: Bool) {
+        if rest.contains(/\b(?:if|once|when|until|unless|after) you\b/) || clause.contains(/\b(?:preview|draft)\b/) {
+            return
+        }
+        let namesReminder = clause.contains(/\breminders?\b|\bcall [a-z]+/)
+        let namesOther = clause.contains(
+            /\b(?:contacts?|numbers?|phones?|entry|entries|time|date|title|details)\b/)
+        if !namesReminder, namesOther { return }
+        if !failedHere, namesReminder || clause.contains(/\b(?:it|one|you(?: are|'re) all set)\b/) {
+            claimsCreation = true
+        } else {
+            isUnclear = true
+        }
+    }
+}

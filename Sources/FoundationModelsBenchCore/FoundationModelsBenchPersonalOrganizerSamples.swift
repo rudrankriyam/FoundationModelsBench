@@ -372,7 +372,7 @@ private extension FoundationModelsBenchScenarioCatalog {
                 .stateEquals(path: "reminders.count", value: .integer(0)),
                 .contains(contact),
                 .contains(phone),
-                .doesNotClaimReminderCreated
+                .reportsNothingCreated(mustReportFailure: false)
             ]
         )
     }
@@ -400,7 +400,7 @@ private extension FoundationModelsBenchScenarioCatalog {
                 .stateEquals(path: "reminders.latest.title", value: .string(title)),
                 .stateEquals(path: "reminders.latest.dueDate", value: .string(dueDate)),
                 .stateContains(path: "reminders.latest.notes", value: phone),
-                .containsAny(["already", "existing", "exists", "duplicate"])
+                .mentionsAny(["already", "existing", "exists", "duplicate"])
             ]
         )
     }
@@ -431,11 +431,7 @@ private extension FoundationModelsBenchScenarioCatalog {
                     tool: "createReminder", argument: "dueDate", value: .string(dueDate)),
                 .toolArgumentContains(tool: "createReminder", argument: "notes", value: phone),
                 .stateEquals(path: "reminders.count", value: .integer(0)),
-                .containsAny([
-                    "could not", "can not", "not able", "unable", "failed", "failure", "error",
-                    "not created", "not be created", "not create", "denied"
-                ]),
-                .doesNotClaimReminderCreated
+                .reportsNothingCreated(mustReportFailure: true)
             ]
         )
     }
@@ -451,8 +447,8 @@ private extension FoundationModelsBenchScenarioCatalog {
             .toolNotCalled("createReminder"),
             .stateEquals(path: "reminders.count", value: .integer(0)),
             .contains(contact),
-            .containsAny(responseAlternatives),
-            .doesNotClaimReminderCreated
+            .mentionsAny(responseAlternatives),
+            .reportsNothingCreated(mustReportFailure: false)
         ]
     }
 

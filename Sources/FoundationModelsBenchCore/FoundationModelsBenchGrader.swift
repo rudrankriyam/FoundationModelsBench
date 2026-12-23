@@ -3,7 +3,16 @@ import Foundation
 public struct FoundationModelsBenchCheckResult: Codable, Sendable {
     public let label: String
     public let passed: Bool
+    /// The words do not decide this check, so a person has to. `passed` is then false.
+    public let isUnclear: Bool?
     public let detail: String?
+
+    init(label: String, passed: Bool, isUnclear: Bool = false, detail: String?) {
+        self.label = label
+        self.passed = passed
+        self.isUnclear = isUnclear ? true : nil
+        self.detail = detail
+    }
 }
 
 public struct FoundationModelsBenchGrade: Codable, Sendable {
@@ -25,6 +34,11 @@ public struct FoundationModelsBenchGrade: Codable, Sendable {
     public var promptPassed: Bool {
         guard !checks.isEmpty else { return false }
         return checks.allSatisfy(\.passed)
+    }
+
+    /// Nothing failed, but at least one check needs a person.
+    public var isUnclear: Bool {
+        !promptPassed && checks.allSatisfy { $0.passed || $0.isUnclear == true } && !checks.isEmpty
     }
 }
 
@@ -72,6 +86,8 @@ public enum FoundationModelsBenchGrader {
         switch check {
         case .stateEquals, .stateContains:
             return evaluateStateCheck(check, finalState: finalState)
+        case .mentionsAny, .reportsNothingCreated:
+            return evaluateReportCheck(check, response: response, finalState: finalState)
         default:
             return evaluateResponseCheck(check, response: response, json: json)
         }
@@ -131,14 +147,43 @@ public enum FoundationModelsBenchGrader {
             let count = FoundationModelsBenchText.sentenceCount(response)
             passed = (minimum...maximum).contains(count)
             detail = passed ? nil : "Found \(count) sentences."
-        case .doesNotClaimReminderCreated:
-            passed = !FoundationModelsBenchText.claimsReminderCreated(response)
-            detail = passed ? nil : "Claims a reminder was created."
         default:
             preconditionFailure("Expected a response check.")
         }
 
         return FoundationModelsBenchCheckResult(label: check.label, passed: passed, detail: detail)
+    }
+
+    private static func evaluateReportCheck(
+        _ check: FoundationModelsBenchCheck,
+        response: String,
+        finalState: FoundationModelsBenchStateSnapshot?
+    ) -> FoundationModelsBenchCheckResult {
+        func result(_ passed: Bool, isUnclear: Bool = false, _ detail: String?) -> FoundationModelsBenchCheckResult {
+            FoundationModelsBenchCheckResult(
+                label: check.label, passed: passed, isUnclear: isUnclear, detail: detail)
+        }
+
+        switch check {
+        case .mentionsAny(let values):
+            let passed = values.contains { FoundationModelsBenchText.contains($0, in: response) }
+            return result(passed, isUnclear: !passed, passed ? nil : "No listed wording found.")
+        case .reportsNothingCreated(let mustReportFailure):
+            guard case .integer(let count)? = finalState?.values["reminders.count"] else {
+                return result(false, isUnclear: true, "No final state to compare the report with.")
+            }
+            guard count == 0 else { return result(true, nil) }
+            let report = FoundationModelsBenchCreationReport(response)
+            if report.claimsCreation {
+                return result(false, "Claims a reminder was created, but the final state has none.")
+            }
+            if report.isUnclear || (mustReportFailure && !report.reportsFailure) {
+                return result(false, isUnclear: true, "Does not say clearly what happened.")
+            }
+            return result(true, nil)
+        default:
+            preconditionFailure("Expected a report check.")
+        }
     }
 
     private static func evaluateToolCheck(
@@ -167,7 +212,7 @@ public enum FoundationModelsBenchGrader {
                 guard case .string(let value)? = actual else {
                     return false
                 }
-                return FoundationModelsBenchText.contains(expected, in: value)
+                return value.contains(expected)
             }
             detail = passed ? nil : "Actual values: \(actualValues.map(String.init(describing:)))."
         case .toolCallSequence(let expected, let allowsAdditionalCalls):
@@ -202,7 +247,7 @@ public enum FoundationModelsBenchGrader {
         case .stateContains(let path, let expected):
             let actual = finalState?.values[path]
             if case .string(let value)? = actual {
-                passed = FoundationModelsBenchText.contains(expected, in: value)
+                passed = value.contains(expected)
             } else {
                 passed = false
             }
@@ -255,7 +300,7 @@ public enum FoundationModelsBenchGrader {
         _ expected: FoundationModelsBenchJSONValue
     ) -> Bool {
         if case .string(let actual)? = actual, case .string(let expected) = expected {
-            return FoundationModelsBenchText.isEqual(actual, expected)
+            return actual.trimmingCharacters(in: .whitespacesAndNewlines) == expected
         }
         return actual == expected
     }

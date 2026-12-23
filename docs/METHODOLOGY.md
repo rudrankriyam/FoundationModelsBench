@@ -41,8 +41,15 @@ Each fixture has deterministic checks such as:
 Text is compared by words. Case, punctuation, hyphens, curly quotes, simple inflection, and
 common spellings of the same date or time do not change a grade: `10 AM` and `10:00 a.m.`
 match, `10 PM` does not. Requested timestamps such as `2026-06-16 09:00` must match exactly.
+Tool arguments and final state are compared exactly after trimming, so `Zoe` is not `Zoë`.
 When a prompt leaves wording open, the check lists accepted alternatives. Rules cannot
-judge prose, so the creative and visual workloads measure instruction compliance only.
+judge prose, so the creative and visual workloads measure instruction compliance only. The
+visual checks do not grade the suggested edit.
+
+A final message that says a reminder was created is compared with the final state first. If
+the words do not decide a check, the trial is **unclear**: it does not pass, and the report
+counts it and prints the answer in full for a person to judge. Replay leaves it out of
+`Prompt Pass`.
 
 `FoundationModelsBenchScenarioCatalog.datasetVersion` changes whenever a prompt, instruction,
 or check changes a score. Reports record it. Do not compare scores across dataset versions.

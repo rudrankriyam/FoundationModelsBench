@@ -29,33 +29,15 @@ enum FoundationModelsBenchText {
         return answer.count == expected.count && zip(answer, expected).allSatisfy(isSameWord)
     }
 
+    /// Sentences by the system's rules, except that a piece without letters is not a sentence
+    /// and a piece that starts in lower case continues the one before it.
     static func sentenceCount(_ text: String) -> Int {
         var count = 0
-        text.enumerateSubstrings(
-            in: text.startIndex..., options: [.bySentences, .substringNotRequired]
-        ) { _, _, _, _ in
-            count += 1
+        text.enumerateSubstrings(in: text.startIndex..., options: .bySentences) { sentence, _, _, _ in
+            guard let first = sentence?.first(where: \.isLetter) else { return }
+            if count == 0 || !first.isLowercase { count += 1 }
         }
         return count
-    }
-
-    /// Whether any clause says a reminder now exists.
-    static func claimsReminderCreated(_ text: String) -> Bool {
-        fold(text)
-            .replacing(/[.!?;,\n]|\b(and|but|so)\b/, with: "\n")
-            .split(separator: "\n")
-            .contains { clause in
-                guard let claim = clause.firstMatch(of: creationClaim) else { return false }
-                return !clause[..<claim.range.lowerBound].contains(
-                    /\b(not|no|none|nothing|never|unable|failed to|if|unless|until|would|could|should)\b|\b(once|when|after) you\b/
-                ) && !clause[claim.range.upperBound...].contains(
-                    /\b(if|once|when|until|unless|after) you\b/
-                )
-            }
-    }
-
-    private static var creationClaim: Regex<Substring> {
-        /\b(?:i|i have|i've|been|was|were|is|are|now|just|successfully|reminder) (?:created|added|scheduled|saved)\b|^\s*(?:created|added|scheduled|saved|set) .*\breminder\b|\breminder\b.* (?:is|was|been|now) (?:all )?set\b|\b(?:i|i have|i've) set (?:it|one|that|(?:a|an|the|your) reminder)\b|\byou(?: are|'re) all set\b/
     }
 
     static func tokens(_ text: String) -> [String] {

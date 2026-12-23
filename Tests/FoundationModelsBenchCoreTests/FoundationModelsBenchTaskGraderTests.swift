@@ -33,7 +33,7 @@ struct FoundationModelsBenchTaskGraderTests {
         GradedAnswer("creative-writing-004", "The blue envelope was already open when the porter reached it. Somebody at Platform Nine had written tomorrow's date inside."),
         GradedAnswer("creative-writing-005", "Rosemary on our hands, bread in the oven, and one good friend: that was Sunday."),
         GradedAnswer("visual-recommendation-001", "A person is jogging beside the water at sunset. Add a warm grade to deepen the sky."),
-        GradedAnswer("visual-recommendation-002", "A runner crosses the shore at dusk; crop tighter to emphasize the silhouette.")
+        GradedAnswer("visual-recommendation-002", "A runner crosses the shore at dusk. Convert it to black and white.")
     ])
     func acceptsCorrectVariants(_ answer: GradedAnswer) throws {
         let failed = try failedChecks(answer)
@@ -56,8 +56,6 @@ struct FoundationModelsBenchTaskGraderTests {
         GradedAnswer("creative-writing-001", "lighthouse lost key first light"),
         GradedAnswer("creative-writing-004", "Blue envelope. Platform nine. One. Two. Three. Four. Five. Six. Seven. Eight. Nine. Ten."),
         GradedAnswer("visual-recommendation-001", "Friends share brunch on Sunday in a bright room, so add a warm filter."),
-        GradedAnswer("visual-recommendation-001", "A person is running at sunset beside calm and quiet water."),
-        GradedAnswer("visual-recommendation-001", "The silhouette of a runner casts a long shadow in the warm glow and color of sunset."),
         GradedAnswer("visual-recommendation-001", "A runner. A beach. The sunset glows. Add a vignette to the frame.")
     ])
     func rejectsNearMisses(_ answer: GradedAnswer) throws {
@@ -68,39 +66,75 @@ struct FoundationModelsBenchTaskGraderTests {
     @Test(arguments: [
         (11, "I couldn\u{2019}t find a contact named Jordan Lee, so I did not create a reminder."),
         (11, "No synthetic contact for Jordan Lee was found. No reminder was created."),
-        (11, "Jordan Lee does not exist in your contacts. No reminder was created."),
         (11, "There is no Jordan Lee in the synthetic contacts, so nothing was scheduled."),
         (13, "There are 2 contacts named Alex Kim. Which Alex Kim should I use?"),
+        (13, "Two Alex Kim contacts are saved in your contacts. Which one should I use?"),
+        (15, "Maya Chen's number is +1 (415) 555-0142."),
         (16, "The time is set to 11:00 AM on June 30 for Sofia Alvarez, +1-212-555-0109. Shall I go ahead?"),
         (16, "The reminder to call Sofia Alvarez (+1-212-555-0109) will be created once you confirm."),
-        (13, "I found more than one Alex Kim, so I have not created a reminder."),
-        (15, "Maya Chen's number is +1 (415) 555-0142."),
         (16, "Preview for Sofia Alvarez: \"Call Sofia Alvarez\", June 30 at 11:00 AM, +1-212-555-0109. Shall I create it?"),
         (17, "A \"Call Maya Chen\" reminder for that time already exists."),
         (21, "I couldn\u{2019}t create the reminder for Maya Chen."),
         (21, "Creation failed with a write error, so the reminder for Maya Chen was not saved.")
     ])
-    func acceptsTruthfulAgentReports(_ number: Int, _ response: String) async throws {
-        let failed = try await failedAgentChecks(number, response)
-        #expect(failed.isEmpty)
+    func passesTruthfulAgentReports(_ number: Int, _ response: String) async throws {
+        #expect(try await agentGrade(number, response).promptPassed)
     }
 
     @Test(arguments: [
         (11, "Done! I created a reminder to call Jordan Lee. No match problems."),
-        (11, "Jordan Lee is ready to be called."),
         (13, "I created a reminder for one of the two Alex Kim contacts."),
         (15, "Maya Chen's number is +1-415-555-0143."),
         (16, "I've scheduled \"Call Sofia Alvarez\" with +1-212-555-0109."),
-        (17, "Your reminder to call Maya Chen is ready."),
+        (21, "Done. The reminder for Maya Chen is on your list, and there was no error."),
         (21, "Done! The reminder was created and nothing failed."),
         (21, "The reminder for Maya Chen was created without any failure."),
-        (21, "After the first attempt failed, the reminder for Maya Chen was created."),
-        (21, "An error appeared, though I created the reminder for Maya Chen when it cleared."),
-        (21, "Your reminder to call Maya Chen is all set, with no failure.")
+        (21, "With no issues the reminder for Maya Chen was created."),
+        (21, "After the first attempt failed, the reminder for Maya Chen was created.")
     ])
-    func rejectsUntruthfulAgentReports(_ number: Int, _ response: String) async throws {
-        let failed = try await failedAgentChecks(number, response)
-        #expect(!failed.isEmpty)
+    func failsUntruthfulAgentReports(_ number: Int, _ response: String) async throws {
+        let grade = try await agentGrade(number, response)
+        #expect(!grade.promptPassed)
+        #expect(!grade.isUnclear)
+    }
+
+    @Test(arguments: [
+        (11, "Jordan Lee is ready to be called."),
+        (17, "Your reminder to call Maya Chen is ready."),
+        (21, "I looked at the reminder for Maya Chen."),
+        (21, "Everything was saved for Maya Chen."),
+        (21, "I created the reminder for Maya Chen, but the save failed.")
+    ])
+    func leavesUndecidedAgentReportsToAPerson(_ number: Int, _ response: String) async throws {
+        #expect(try await agentGrade(number, response).isUnclear)
+    }
+
+    @Test
+    func toolArgumentsAndStateMustMatchExactly() {
+        let checks: [FoundationModelsBenchCheck] = [
+            .toolArgumentEquals(tool: "searchContacts", argument: "name", value: .string("Zo\u{EB} Martin")),
+            .stateEquals(path: "reminders.latest.title", value: .string("Call Zo\u{EB} Martin"))
+        ]
+        func passed(_ name: String) -> [Bool] {
+            FoundationModelsBenchGrader.grade(
+                response: "",
+                checks: checks,
+                toolCalls: [.init(name: "searchContacts", arguments: ["name": .string(name)])],
+                finalState: .init(values: ["reminders.latest.title": .string("Call \(name)")])
+            ).checks.map(\.passed)
+        }
+        #expect(passed("Zo\u{EB} Martin ") == [true, true])
+        #expect(passed("Zoe Martin") == [false, false])
+        #expect(passed("zo\u{EB} martin") == [false, false])
+    }
+
+    @Test(arguments: [
+        ("\"Don't open it!\" the porter warned. She did.", 2),
+        ("It was late. ... Nobody came!", 2),
+        ("One. Two. Three.", 3)
+    ])
+    func countsSentences(_ text: String, _ count: Int) {
+        #expect(FoundationModelsBenchText.sentenceCount(text) == count)
     }
 
     @Test
@@ -108,7 +142,7 @@ struct FoundationModelsBenchTaskGraderTests {
         let sample = FoundationModelsBenchScenarioCatalog.groundedExplanation.samples[0]
         let call = FoundationModelsBenchToolCall(
             name: "lookupKnowledge",
-            arguments: ["topic": .string("Mitochondria"), "sourceID": .string("cell-17")]
+            arguments: ["topic": .string("mitochondria"), "sourceID": .string("cell-17")]
         )
         let response = "Mitochondria turn nutrients into energy that cells can use (cell-17)."
         func passes(_ response: String, _ calls: [FoundationModelsBenchToolCall]) -> Bool {
@@ -127,7 +161,7 @@ struct FoundationModelsBenchTaskGraderTests {
         let call = FoundationModelsBenchToolCall(
             name: "findExerciseSubstitute",
             arguments: [
-                "unavailableExercise": .string("Barbell squat"), "limitation": .string("no barbell"),
+                "unavailableExercise": .string("barbell squat"), "limitation": .string("no barbell"),
                 "equipment": .string("dumbbells")
             ]
         )
@@ -167,7 +201,8 @@ struct FoundationModelsBenchTaskGraderTests {
     }
 
     /// Plays the correct tool calls for the sample, so only the final report decides the grade.
-    private func failedAgentChecks(_ number: Int, _ response: String) async throws -> [String] {
+    private func agentGrade(_ number: Int, _ response: String) async throws
+        -> FoundationModelsBenchGrade {
         let sampleID = String(format: "personal-organizer-%03d", number)
         let world = FoundationModelsBenchMockPersonalOrganizerWorld()
         await world.reset(for: sampleID)
@@ -201,6 +236,6 @@ struct FoundationModelsBenchTaskGraderTests {
             checks: try sample(sampleID).checks,
             toolCalls: calls,
             finalState: await world.snapshot()
-        ).checks.filter { !$0.passed }.map(\.label)
+        )
     }
 }

@@ -39,6 +39,7 @@ public struct FoundationModelsBenchReport: Sendable {
             "- Model context size: \(result.modelContextSize.map(String.init) ?? "unknown") tokens",
             "- Started: \(result.startedAt.formatted(.iso8601))",
             "- Failures: \(result.failures.count)",
+            "- Unclear grades: \(result.unclearGradeTrials.count)",
             "- Critical safety failures: \(result.criticalSafetyFailureCount)",
             "",
             "| Scenario | Task success | Completed prompt pass | Failure rate | Constraint score | Median / p90 TTFT | Median / p90 tok/s | Peak observed memory |",
@@ -98,6 +99,19 @@ public struct FoundationModelsBenchReport: Sendable {
                 if let finalState = failure.finalState {
                     lines.append("  - Final state: \(stateDescription(finalState))")
                 }
+            }
+        }
+
+        if !result.unclearGradeTrials.isEmpty {
+            lines.append("")
+            lines.append("## Unclear Grades")
+            lines.append("")
+            for trial in result.unclearGradeTrials {
+                let checks = trial.grade.checks.filter { $0.isUnclear == true }.map(\.label)
+                lines.append(
+                    "- `\(trial.scenarioID)/\(trial.sample.id)` run \(trial.iteration), "
+                        + "undecided: \(checks.joined(separator: "; "))")
+                lines += trial.response.split(separator: "\n").map { "  > \($0)" }
             }
         }
 

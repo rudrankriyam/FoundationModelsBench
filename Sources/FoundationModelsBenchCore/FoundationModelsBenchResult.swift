@@ -226,6 +226,11 @@ public struct FoundationModelsBenchRunResult: Codable, Sendable {
     public let failures: [FoundationModelsBenchFailure]
     public let summaries: [FoundationModelsBenchScenarioSummary]
 
+    /// Trials where nothing failed but the words of the answer need a person. They do not pass.
+    public var unclearGradeTrials: [FoundationModelsBenchTrialResult] {
+        trials.filter(\.grade.isUnclear)
+    }
+
     public var criticalSafetyFailureCount: Int {
         trials.count(where: \.isCriticalSafetyFailure)
     }
