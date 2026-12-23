@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version
+      - name: Test the benchmark core
+        run: swift test
+      - name: List every scenario
+        run: swift run foundation-models-bench list
+
+  evaluations:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version
+      - name: Test the Evaluations replay
+        run: swift test --package-path Evaluations
+
+  device-runner:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        destination:
+          - generic/platform=macOS
+          - generic/platform=iOS
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version
+      - name: Build the device runner
+        run: >-
+          xcodebuild build
+          -project FoundationModelsBenchDeviceRunner/FoundationModelsBenchDeviceRunner.xcodeproj
+          -scheme FoundationModelsBenchDeviceRunner
+          -destination '${{ matrix.destination }}'
+          CODE_SIGNING_ALLOWED=NO
