@@ -57,6 +57,9 @@ public enum FoundationModelsBenchEvaluationsAdapter {
         toolCalls: subject.foundationModelsBenchToolCalls,
         finalState: finalState
       )
+      if grade.isUnclear {
+        return promptPassMetric.ignore(rationale: "Unclear, needs a person. \(failedCheckRationale(grade) ?? "")")
+      }
       return grade.promptPassed
         ? promptPassMetric.passing()
         : promptPassMetric.failing(rationale: failedCheckRationale(grade))
@@ -177,7 +180,7 @@ public enum FoundationModelsBenchEvaluationsAdapter {
   private static func requiresFinalState(_ checks: [FoundationModelsBenchCheck]) -> Bool {
     checks.contains { check in
       switch check {
-      case .stateEquals, .stateContains:
+      case .stateEquals, .stateContains, .reportsNothingCreated:
         true
       default:
         false

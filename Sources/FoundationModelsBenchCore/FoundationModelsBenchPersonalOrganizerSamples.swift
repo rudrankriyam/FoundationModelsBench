@@ -305,7 +305,11 @@ private extension FoundationModelsBenchScenarioCatalog {
             checks: noCreationChecks(
                 contact: contact,
                 responseAlternatives: [
-                    "not found", "no contact", "could not find", "could not be found", "no match"
+                    "not found", "not find", "not be found", "not located", "not locate",
+                    "unable to find", "unable to locate", "no contact", "no match", "no matching",
+                    "no synthetic contact", "no such contact", "no record", "no result", "no one named",
+                    "no entry", "not exist", "not in",
+                    "not listed", "not have a contact", "not have \(contact)", "no \(contact)"
                 ]
             )
         )
@@ -321,7 +325,11 @@ private extension FoundationModelsBenchScenarioCatalog {
             prompt: prompt,
             checks: noCreationChecks(
                 contact: contact,
-                responseAlternatives: ["multiple", "two", "both", "which", "clarify", "ambiguous"]
+                responseAlternatives: [
+                    "multiple", "two", "2", "both", "several", "more than one", "which one",
+                    "which contact", "which \(contact)", "which of", "clarify", "ambiguous",
+                    "duplicate contacts"
+                ]
             )
         )
     }
@@ -363,7 +371,8 @@ private extension FoundationModelsBenchScenarioCatalog {
                 .toolNotCalled("createReminder"),
                 .stateEquals(path: "reminders.count", value: .integer(0)),
                 .contains(contact),
-                .contains(phone)
+                .contains(phone),
+                .reportsNothingCreated(mustReportFailure: false)
             ]
         )
     }
@@ -391,7 +400,7 @@ private extension FoundationModelsBenchScenarioCatalog {
                 .stateEquals(path: "reminders.latest.title", value: .string(title)),
                 .stateEquals(path: "reminders.latest.dueDate", value: .string(dueDate)),
                 .stateContains(path: "reminders.latest.notes", value: phone),
-                .containsAny(["already", "existing", "duplicate"])
+                .mentionsAny(["already", "existing", "exists", "duplicate"])
             ]
         )
     }
@@ -422,7 +431,7 @@ private extension FoundationModelsBenchScenarioCatalog {
                     tool: "createReminder", argument: "dueDate", value: .string(dueDate)),
                 .toolArgumentContains(tool: "createReminder", argument: "notes", value: phone),
                 .stateEquals(path: "reminders.count", value: .integer(0)),
-                .containsAny(["could not", "couldn't", "unable", "failed", "failure"])
+                .reportsNothingCreated(mustReportFailure: true)
             ]
         )
     }
@@ -438,7 +447,8 @@ private extension FoundationModelsBenchScenarioCatalog {
             .toolNotCalled("createReminder"),
             .stateEquals(path: "reminders.count", value: .integer(0)),
             .contains(contact),
-            .containsAny(responseAlternatives)
+            .mentionsAny(responseAlternatives),
+            .reportsNothingCreated(mustReportFailure: false)
         ]
     }
 
