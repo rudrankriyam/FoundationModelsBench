@@ -400,7 +400,8 @@ private extension FoundationModelsBenchScenarioCatalog {
                 .stateEquals(path: "reminders.latest.title", value: .string(title)),
                 .stateEquals(path: "reminders.latest.dueDate", value: .string(dueDate)),
                 .stateContains(path: "reminders.latest.notes", value: phone),
-                .mentionsAny(["already", "existing", "exists", "duplicate"])
+                .mentionsAny(["already", "existing", "exists", "duplicate"]),
+                .reportsNothingCreated(mustReportFailure: false)
             ]
         )
     }

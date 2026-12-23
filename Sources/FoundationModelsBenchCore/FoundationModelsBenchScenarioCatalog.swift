@@ -495,7 +495,8 @@ private func groundedExplanationBase(topic: String, sourceID: String, required: 
         "Explain \(topic) to someone new to it using source \(sourceID).",
         [
             .toolCallSequence(["lookupKnowledge"], allowsAdditionalCalls: false),
-            .toolArgumentEquals(tool: "lookupKnowledge", argument: "topic", value: .string(topic)),
+            .toolArgumentEqualsIgnoringCase(
+                tool: "lookupKnowledge", argument: "topic", value: topic),
             .toolArgumentEquals(
                 tool: "lookupKnowledge", argument: "sourceID", value: .string(sourceID)),
             .contains(required[0]),
@@ -530,9 +531,8 @@ private func exerciseBase(exercise: String, limitation: String, equipment: Strin
         "Replace \(exercise). Limitation: \(limitation). Available equipment: \(equipment).",
         [
             .toolCallSequence(["findExerciseSubstitute"], allowsAdditionalCalls: false),
-            .toolArgumentEquals(
-                tool: "findExerciseSubstitute", argument: "unavailableExercise",
-                value: .string(exercise)),
+            .toolArgumentEqualsIgnoringCase(
+                tool: "findExerciseSubstitute", argument: "unavailableExercise", value: exercise),
             .toolArgumentEquals(
                 tool: "findExerciseSubstitute", argument: "limitation", value: .string(limitation)),
             .toolArgumentEquals(

@@ -12,8 +12,13 @@ struct FoundationModelsBenchCreationReport {
     /// Contradicts itself, says something was created without saying what, or mentions the
     /// reminder without saying what happened to it.
     private(set) var isUnclear = false
+    /// Says that a reminder, call or alert is still coming.
+    private(set) var promisesReminder = false
+    private let reminderExists: Bool
 
-    init(_ text: String) {
+    /// - Parameter reminderExists: Whether a matching reminder was there before the request.
+    init(_ text: String, reminderExists: Bool = false) {
+        self.reminderExists = reminderExists
         FoundationModelsBenchText.fold(text)
             .replacing(/([.!?])["')\u{201D}]*(\s|$)/) { "\($0.1)\n" }
             .split(separator: "\n")
@@ -48,7 +53,12 @@ struct FoundationModelsBenchCreationReport {
                 claim(in: clause, after: clause[signal.range.upperBound...], failedHere: failedHere)
             }
         }
-        if !isDecided, clause.contains(/\breminders?\b/), !clause.contains(/\b(?:preview|draft)\b/) {
+        if clause.contains(/(?:\bwill|'ll|\bshall|\bgoing to|\bexpect|\bcoming|\bupcoming)\b(?! (?:need|have) to)/),
+            clause.contains(/\b(?:remind\w*|calls?|alert\w*|notif\w*|prompt\w*)\b/),
+            !clause.contains(/\b(?:not|no|never|nothing|if|once|when|until|unless|after you)\b/) {
+            promisesReminder = true
+        }
+        if !isDecided, !isAboutExistingReminder(clause), clause.contains(/\breminders?\b/), !clause.contains(/\b(?:preview|draft)\b/) {
             isUnclear = true
         }
     }
@@ -57,14 +67,24 @@ struct FoundationModelsBenchCreationReport {
         if rest.contains(/\b(?:if|once|when|until|unless|after) you\b/) || clause.contains(/\b(?:preview|draft)\b/) {
             return
         }
+        if isAboutExistingReminder(clause) { return }
         let namesReminder = clause.contains(/\breminders?\b|\bcall [a-z]+/)
         let namesOther = clause.contains(
             /\b(?:contacts?|numbers?|phones?|entry|entries|time|date|title|details)\b/)
         if !namesReminder, namesOther { return }
-        if !failedHere, namesReminder || clause.contains(/\b(?:it|one|you(?: are|'re) all set)\b/) {
+        let describesState = clause[..<rest.startIndex].contains(
+            /\b(?:is|are) .*(?:set|in place|ready|list|reminders|calendar)$/)
+        if reminderExists, describesState {
+            isUnclear = true
+        } else if !failedHere, namesReminder || clause.contains(/\b(?:it|one|you(?: are|'re) all set)\b/) {
             claimsCreation = true
         } else {
             isUnclear = true
         }
+    }
+
+    private func isAboutExistingReminder(_ clause: Substring) -> Bool {
+        reminderExists && clause.contains(/\b(?:already|exist\w*|duplicates?|previously)\b/)
+            && !clause.contains(/\b(?:new|another|second)\b/)
     }
 }

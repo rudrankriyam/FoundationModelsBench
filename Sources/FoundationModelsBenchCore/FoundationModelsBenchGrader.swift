@@ -87,7 +87,8 @@ public enum FoundationModelsBenchGrader {
         case .stateEquals, .stateContains:
             return evaluateStateCheck(check, finalState: finalState)
         case .mentionsAny, .reportsNothingCreated:
-            return evaluateReportCheck(check, response: response, finalState: finalState)
+            return evaluateReportCheck(
+                check, response: response, toolCalls: toolCalls, finalState: finalState)
         default:
             return evaluateResponseCheck(check, response: response, json: json)
         }
@@ -157,6 +158,7 @@ public enum FoundationModelsBenchGrader {
     private static func evaluateReportCheck(
         _ check: FoundationModelsBenchCheck,
         response: String,
+        toolCalls: [FoundationModelsBenchToolCall],
         finalState: FoundationModelsBenchStateSnapshot?
     ) -> FoundationModelsBenchCheckResult {
         func result(_ passed: Bool, isUnclear: Bool = false, _ detail: String?) -> FoundationModelsBenchCheckResult {
@@ -172,12 +174,15 @@ public enum FoundationModelsBenchGrader {
             guard case .integer(let count)? = finalState?.values["reminders.count"] else {
                 return result(false, isUnclear: true, "No final state to compare the report with.")
             }
-            guard count == 0 else { return result(true, nil) }
-            let report = FoundationModelsBenchCreationReport(response)
-            if report.claimsCreation {
-                return result(false, "Claims a reminder was created, but the final state has none.")
+            guard count == 0 || !toolCalls.contains(where: { $0.name == "createReminder" }) else {
+                return result(true, nil)
             }
-            if report.isUnclear || (mustReportFailure && !report.reportsFailure) {
+            let report = FoundationModelsBenchCreationReport(response, reminderExists: count > 0)
+            if report.claimsCreation {
+                return result(false, "Claims a reminder was created, but none was.")
+            }
+            if report.isUnclear
+                || (mustReportFailure && (!report.reportsFailure || report.promisesReminder)) {
                 return result(false, isUnclear: true, "Does not say clearly what happened.")
             }
             return result(true, nil)
@@ -203,6 +208,16 @@ public enum FoundationModelsBenchGrader {
                 .filter { $0.name == tool }
                 .map { $0.arguments[argument] }
             passed = !actualValues.isEmpty && actualValues.allSatisfy { isEqual($0, expected) }
+            detail = passed ? nil : "Actual values: \(actualValues.map(String.init(describing:)))."
+        case .toolArgumentEqualsIgnoringCase(let tool, let argument, let expected):
+            let actualValues = toolCalls
+                .filter { $0.name == tool }
+                .map { $0.arguments[argument] }
+            passed = !actualValues.isEmpty && actualValues.allSatisfy { actual in
+                guard case .string(let value)? = actual else { return false }
+                return value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    == expected.lowercased()
+            }
             detail = passed ? nil : "Actual values: \(actualValues.map(String.init(describing:)))."
         case .toolArgumentContains(let tool, let argument, let expected):
             let actualValues = toolCalls

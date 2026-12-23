@@ -131,6 +131,14 @@ public enum FoundationModelsBenchEvaluationsAdapter {
         argumentsByTool[tool, default: []].append(
           .exact(argumentName: argument, value: argumentValue(value))
         )
+      case .toolArgumentEqualsIgnoringCase(let tool, let argument, let value):
+        if !unorderedToolNames.contains(tool) {
+          unorderedToolNames.append(tool)
+        }
+        let spellings = [value, value.prefix(1).uppercased() + value.dropFirst(), value.capitalized]
+        argumentsByTool[tool, default: []].append(
+          .oneOf(argumentName: argument, allowedValues: spellings.map { argumentValue(.string($0)) })
+        )
       case .toolArgumentContains(let tool, let argument, let value):
         if !unorderedToolNames.contains(tool) {
           unorderedToolNames.append(tool)

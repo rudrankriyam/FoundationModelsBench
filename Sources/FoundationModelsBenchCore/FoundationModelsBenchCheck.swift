@@ -23,6 +23,7 @@ public enum FoundationModelsBenchCheck: Codable, Sendable {
     case reportsNothingCreated(mustReportFailure: Bool)
     case toolCalled(String)
     case toolArgumentEquals(tool: String, argument: String, value: FoundationModelsBenchJSONValue)
+    case toolArgumentEqualsIgnoringCase(tool: String, argument: String, value: String)
     case toolArgumentContains(tool: String, argument: String, value: String)
     case toolCallSequence([String], allowsAdditionalCalls: Bool)
     case toolNotCalled(String)
@@ -61,6 +62,8 @@ public enum FoundationModelsBenchCheck: Codable, Sendable {
             return "Calls \(name)"
         case .toolArgumentEquals(let tool, let argument, let value):
             return "\(tool).\(argument) equals \(value.description)"
+        case .toolArgumentEqualsIgnoringCase(let tool, let argument, let value):
+            return "\(tool).\(argument) equals \(value), ignoring case"
         case .toolArgumentContains(let tool, let argument, let value):
             return "\(tool).\(argument) contains \(value)"
         case .toolCallSequence(let tools, let allowsAdditionalCalls):
@@ -77,8 +80,8 @@ public enum FoundationModelsBenchCheck: Codable, Sendable {
 
     public var isToolCheck: Bool {
         switch self {
-        case .toolCalled, .toolArgumentEquals, .toolArgumentContains, .toolCallSequence,
-            .toolNotCalled:
+        case .toolCalled, .toolArgumentEquals, .toolArgumentEqualsIgnoringCase,
+            .toolArgumentContains, .toolCallSequence, .toolNotCalled:
             true
         case .contains, .containsAny, .excludes, .minimumWords, .maximumWords, .jsonEquals,
             .jsonContains, .jsonEqualsAny, .jsonSetEquals, .sentenceCount,
