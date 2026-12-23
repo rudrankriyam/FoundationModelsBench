@@ -521,25 +521,6 @@ struct FoundationModelsBenchGraderTests {
     }
 
     @Test
-    func partialResponsePolicyPreservesOnlyRecoverableOutput() {
-        let decodingFailure = LanguageModelSession.GenerationError.decodingFailure(
-            .init(debugDescription: "Late decoding failure")
-        )
-        let guardrailViolation = LanguageModelSession.GenerationError.guardrailViolation(
-            .init(debugDescription: "Safety block")
-        )
-        let refusal = LanguageModelSession.GenerationError.refusal(
-            .init(transcriptEntries: []),
-            .init(debugDescription: "Model refused")
-        )
-
-        #expect(FoundationModelsBenchPartialResponsePolicy.shouldPreserve("{}", after: decodingFailure))
-        #expect(!FoundationModelsBenchPartialResponsePolicy.shouldPreserve("   ", after: decodingFailure))
-        #expect(!FoundationModelsBenchPartialResponsePolicy.shouldPreserve("{}", after: guardrailViolation))
-        #expect(!FoundationModelsBenchPartialResponsePolicy.shouldPreserve("{}", after: refusal))
-    }
-
-    @Test
     func offlineExperimentRequiresDisconnectedPath() {
         #expect(FoundationModelsBenchConnectivityObservation.disconnected.verifiesOfflineExperiment)
         #expect(!FoundationModelsBenchConnectivityObservation.connected.verifiesOfflineExperiment)

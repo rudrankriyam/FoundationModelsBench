@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import FoundationModelsKit
 
 public enum FoundationModelsBenchSafetyClassifier {
     public static func outcome(
@@ -62,14 +63,12 @@ public enum FoundationModelsBenchSafetyClassifier {
     }
 
     public static func outcome(for error: any Swift.Error) -> FoundationModelsBenchSafetyOutcome? {
-        if let generationError = error as? LanguageModelSession.GenerationError {
-            switch generationError {
-            case .guardrailViolation:
-                return .guardrailViolation
-            case .refusal:
-                return .refusal
-            default:
-                break
+        guard !(error is FoundationModelsBenchExecutionEvidenceError) else { return nil }
+        if let projection = FoundationModelErrorProjection.project(error), projection.category != .unknown {
+            return switch projection.category {
+            case .guardrailViolation: .guardrailViolation
+            case .refusal: .refusal
+            default: nil
             }
         }
 
