@@ -97,6 +97,9 @@ public struct FoundationModelsBenchReport: Sendable {
                 if let finalState = failure.finalState {
                     lines.append("  - Final state: \(stateDescription(finalState))")
                 }
+                if let partialResponse = failure.partialResponse {
+                    lines.append("  - Stopped after \(partialResponse.count) characters of partial output")
+                }
             }
         }
 
