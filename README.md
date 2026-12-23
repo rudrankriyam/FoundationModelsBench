@@ -1,5 +1,14 @@
 # Foundation Models Bench
 
+> [!IMPORTANT]
+> This repository is archived and gets no further changes; the published results stay as
+> evidence for the OS builds they name. Checking your own prompts against the on-device
+> model and comparing runs across macOS updates continue as `afm test` and `afm drift` in
+> [Foundation Models Framework CLI](https://github.com/rudrankriyam/Foundation-Models-Framework-CLI);
+> version 0.2.0 does not have them, so use a later release or build the main branch.
+> `afm` does not take over the iPhone and iPad runner, latency measurement, or the Private
+> Cloud Compute track.
+
 Foundation Models Bench is an open evaluation suite for Apple's Foundation Models
 ecosystem. It measures deployment-shaped workloads on the on-device system model and on
 Private Cloud Compute.
