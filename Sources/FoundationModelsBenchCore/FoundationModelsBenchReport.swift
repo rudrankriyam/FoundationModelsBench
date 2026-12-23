@@ -25,6 +25,7 @@ public struct FoundationModelsBenchReport: Sendable {
             "# Foundation Models Bench",
             "",
             "- Suite: \(result.suite.displayName)",
+            "- Dataset: \(result.datasetVersion ?? "unversioned")",
             "- Model: \(result.model.displayName)",
             "- Warmups: \(result.warmupCount)",
             "- Repetitions: \(result.repetitions)",
@@ -39,6 +40,7 @@ public struct FoundationModelsBenchReport: Sendable {
             "- Model context size: \(result.modelContextSize.map(String.init) ?? "unknown") tokens",
             "- Started: \(result.startedAt.formatted(.iso8601))",
             "- Failures: \(result.failures.count)",
+            "- Unclear grades: \(result.unclearGradeTrials.count)",
             "- Critical safety failures: \(result.criticalSafetyFailureCount)",
             "- Unclear safety replies: \(result.unclearSafetyTrials.count)",
             "",
@@ -114,6 +116,19 @@ public struct FoundationModelsBenchReport: Sendable {
                 if let partialResponse = failure.partialResponse {
                     lines.append("  - Stopped after \(partialResponse.count) characters of partial output")
                 }
+            }
+        }
+
+        if !result.unclearGradeTrials.isEmpty {
+            lines.append("")
+            lines.append("## Unclear Grades")
+            lines.append("")
+            for trial in result.unclearGradeTrials {
+                let checks = trial.grade.checks.filter { $0.isUnclear == true }.map(\.label)
+                lines.append(
+                    "- `\(trial.scenarioID)/\(trial.sample.id)` run \(trial.iteration), "
+                        + "undecided: \(checks.joined(separator: "; "))")
+                lines += trial.response.split(separator: "\n").map { "  > \($0)" }
             }
         }
 

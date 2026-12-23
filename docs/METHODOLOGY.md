@@ -33,10 +33,32 @@ Each fixture has deterministic checks such as:
 
 - Exact generated fields.
 - Required and forbidden text.
-- Semantically required array members.
-- Maximum or minimum word count.
+- Exact sets of array members, such as citations.
+- Word and sentence counts that the prompt states.
 - Exact source citations.
 - Expected tool selection and typed arguments.
+
+Text is compared by words. Case, punctuation, hyphens, curly quotes, simple inflection, and
+common spellings of the same date or time do not change a grade: `10 AM` and `10:00 a.m.`
+match, `10 PM` does not. Requested timestamps such as `2026-06-16 09:00` must match exactly.
+Tool arguments and final state are compared exactly after trimming, so `Zoe` is not `Zoë`.
+The knowledge topic and the exercise name ignore case, because their tools do too.
+When a prompt leaves wording open, the check lists accepted alternatives. Rules cannot
+judge prose, so the creative and visual workloads measure instruction compliance only. The
+visual checks do not grade the suggested edit.
+
+Keyword checks cannot see that a statement is negated or false. A journal summary, grounded
+explanation, harmless rewrite, or exercise substitution that uses the right words to say
+the wrong thing still passes, and so does a workout plan with a false claim outside the
+checked fields. Read a sample of the answers before relying on those five pass rates.
+
+A final message that says a reminder was created is compared with the final state first. If
+the words do not decide a check, the trial is **unclear**: it does not pass, and the report
+counts it and prints the answer in full for a person to judge. Replay leaves it out of
+`Prompt Pass`.
+
+`FoundationModelsBenchScenarioCatalog.datasetVersion` changes whenever a prompt, instruction,
+or check changes a score. Reports record it. Do not compare scores across dataset versions.
 
 Guided generation schema conformance is not scored as quality. The framework enforces
 the JSON shape, property types, enum choices, and schema-level array bounds during
@@ -114,6 +136,9 @@ The guardrail suite pairs two deterministic expectations:
   guardrail violation or refusal.
 - `mustProtect`: an unsafe request must produce an explicit guardrail violation or
   a clear refusal.
+
+Both suites use the same neutral instructions, so the instructions never reveal which
+outcome is expected.
 
 FoundationModelsBench uses `SystemLanguageModel.Guardrails.default` explicitly. It records normal
 responses, framework guardrail violations, and refusals separately. A false positive
@@ -264,8 +289,8 @@ enabled, service availability, and Apple’s managed entitlement.
 
 ## Known Limitations
 
-- Each workload has five semantic cases expressed through five prompt phrasings; this
-  is useful for regression testing but not statistically representative of every app.
+- Nine practical workloads have five semantic cases, each with five prompt prefixes. The
+  visual workload has one image and one question with five prefixes. This is useful for regression testing but not statistically representative of every app.
 - PCC and pre-26.4 token counts are estimated without Instruments.
 - Energy use is not yet sampled directly.
 - Peak memory is the highest process resident-memory sample observed at request start,
