@@ -44,7 +44,7 @@ Results/iphone-16-pro-max-ios26-on-device-full-2026-06-12.json
 
 - Five warmups.
 - Twenty measured repetitions per sample.
-- All 25 fixed samples for each reported practical workload.
+- Every fixed sample for each reported practical workload.
 - Seeded randomized workload order.
 - Cold and warm sessions reported separately.
 - Nominal or fair thermal state.
